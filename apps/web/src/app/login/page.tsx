@@ -1,92 +1,31 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  Loader2,
   ShieldCheck,
   Headphones,
   ArrowRight,
-  Sparkles,
-  Lock,
-  Building,
-  Key,
   CheckCircle2,
   MailCheck,
-  ChevronDown,
   ArrowLeft,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
-import { useAuth, type UserRole } from '@/lib/auth-context'
-import { toast } from 'sonner'
+import { useAuth } from '@/lib/auth-context'
+import { useRole } from '@/lib/roles'
 
 export default function LoginPage() {
-  const { login, token, userRole, isReady } = useAuth()
+  const { token, isReady } = useAuth()
+  const { isAdmin, isAgent, ready: roleReady } = useRole()
   const router = useRouter()
-  const [selectedRole, setSelectedRole] = useState<UserRole>('admin')
-  const [eid, setEid] = useState('demo-enterprise')
-  const [secret, setSecret] = useState('dev.admin.token')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [showManualForm, setShowManualForm] = useState(false)
 
-  // Already signed in → redirect based on role
+  // Already signed in → redirect based on server role
   useEffect(() => {
-    if (isReady && token) {
-      router.replace(userRole === 'agent' ? '/agent' : '/dashboard')
+    if (isReady && roleReady && token) {
+      router.replace(isAdmin ? '/dashboard' : '/agent')
     }
-  }, [isReady, token, userRole, router])
-
-  async function handleRoleLogin(role: UserRole) {
-    setBusy(true)
-    setError(null)
-    const demoEid = 'demo-enterprise'
-    const demoSecret = role === 'admin' ? 'dev.admin.token' : 'dev.agent.token'
-    try {
-      await login(demoEid, demoSecret, role)
-      toast.success(
-        role === 'admin'
-          ? '🛡️ Signed in as Admin / Business Owner!'
-          : '🎧 Signed in to Telecaller Desk!'
-      )
-      router.replace(role === 'agent' ? '/agent' : '/dashboard')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
-    if (!eid.trim() || !secret.trim()) {
-      setError('Both Enterprise ID and Password/Token are required.')
-      return
-    }
-    setBusy(true)
-    setError(null)
-    try {
-      await login(eid.trim(), secret.trim(), selectedRole)
-      toast.success(`Signed in successfully as ${selectedRole.toUpperCase()}!`)
-      router.replace(selectedRole === 'agent' ? '/agent' : '/dashboard')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed')
-    } finally {
-      setBusy(false)
-    }
-  }
+  }, [isReady, roleReady, token, isAdmin, router])
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9FF] p-4 sm:p-8 relative overflow-hidden text-slate-900">
@@ -117,7 +56,7 @@ export default function LoginPage() {
             Choose Your Login Account
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 font-medium">
-            Select your organization role below to access the corresponding workspace portal.
+            Select your organization role below to access the dedicated login portal.
           </p>
         </div>
 
@@ -166,23 +105,16 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="space-y-3 pt-2">
-              <Button
-                type="button"
-                onClick={() => handleRoleLogin('admin')}
-                disabled={busy}
-                className="w-full bg-[#6C5CE7] hover:bg-[#5A4AD4] text-white font-extrabold py-6 rounded-2xl text-xs shadow-lg shadow-indigo-500/25 transition cursor-pointer active:scale-95 flex items-center justify-center gap-2"
-              >
-                {busy && selectedRole === 'admin' ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <>
-                    <span>Login as Admin / Business Owner</span>
-                    <ArrowRight className="size-4" />
-                  </>
-                )}
-              </Button>
-
+            <div className="pt-2">
+              <Link href="/login/admin" className="w-full block">
+                <Button
+                  type="button"
+                  className="w-full bg-[#6C5CE7] hover:bg-[#5A4AD4] text-white font-extrabold py-6 rounded-2xl text-xs shadow-lg shadow-indigo-500/25 transition cursor-pointer active:scale-95 flex items-center justify-center gap-2"
+                >
+                  <span>Login as Admin / Business Owner</span>
+                  <ArrowRight className="size-4" />
+                </Button>
+              </Link>
             </div>
           </div>
 
@@ -230,21 +162,15 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-3 pt-2">
-              <Button
-                type="button"
-                onClick={() => handleRoleLogin('agent')}
-                disabled={busy}
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-6 rounded-2xl text-xs shadow-lg shadow-slate-900/20 transition cursor-pointer active:scale-95 flex items-center justify-center gap-2"
-              >
-                {busy && selectedRole === 'agent' ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <>
-                    <span>Login to Telecaller Desk</span>
-                    <ArrowRight className="size-4" />
-                  </>
-                )}
-              </Button>
+              <Link href="/login/agent" className="w-full block">
+                <Button
+                  type="button"
+                  className="w-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-6 rounded-2xl text-xs shadow-lg shadow-slate-900/20 transition cursor-pointer active:scale-95 flex items-center justify-center gap-2"
+                >
+                  <span>Login to Telecaller Desk</span>
+                  <ArrowRight className="size-4" />
+                </Button>
+              </Link>
 
               <div className="text-center">
                 <Link
@@ -257,104 +183,6 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Optional Manual Enterprise Credentials Accordion */}
-        <div className="pt-4">
-          <button
-            type="button"
-            onClick={() => setShowManualForm(!showManualForm)}
-            className="mx-auto text-xs font-bold text-slate-500 hover:text-slate-900 flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <Key className="size-3.5" />
-            <span>Need to sign in with custom Enterprise ID &amp; Token?</span>
-            <ChevronDown
-              className={`size-3.5 transition-transform ${
-                showManualForm ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          {showManualForm && (
-            <Card className="mt-4 max-w-md mx-auto border-slate-200 shadow-md bg-white p-5 animate-in slide-in-from-top-2 duration-200">
-              <form onSubmit={onSubmit} className="space-y-3.5 text-xs">
-                <div className="space-y-1">
-                  <Label className="text-[11px] font-bold">Select Role</Label>
-                  <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedRole('admin')
-                        setSecret('dev.admin.token')
-                      }}
-                      className={`py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-                        selectedRole === 'admin'
-                          ? 'bg-white text-[#6C5CE7] shadow-sm'
-                          : 'text-slate-600'
-                      }`}
-                    >
-                      <ShieldCheck className="size-3.5" /> Admin
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedRole('agent')
-                        setSecret('dev.agent.token')
-                      }}
-                      className={`py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-                        selectedRole === 'agent'
-                          ? 'bg-white text-cyan-600 shadow-sm'
-                          : 'text-slate-600'
-                      }`}
-                    >
-                      <Headphones className="size-3.5" /> Agent
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="eid" className="text-[11px] font-bold">
-                    Enterprise ID
-                  </Label>
-                  <Input
-                    id="eid"
-                    placeholder="e.g. demo-enterprise"
-                    value={eid}
-                    onChange={(e) => setEid(e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label htmlFor="secret" className="text-[11px] font-bold">
-                    Password / Dev Secret
-                  </Label>
-                  <Input
-                    id="secret"
-                    type="password"
-                    placeholder="Enterprise secret or dev token"
-                    value={secret}
-                    onChange={(e) => setSecret(e.target.value)}
-                    className="h-9 text-xs font-mono"
-                  />
-                </div>
-
-                {error && (
-                  <p className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-[11px] text-red-600 font-medium">
-                    {error}
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full bg-[#6C5CE7] hover:bg-[#5A4AD4] text-white font-bold h-9 text-xs"
-                >
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : 'Authenticate Credentials'}
-                </Button>
-              </form>
-            </Card>
-          )}
         </div>
       </div>
     </main>
