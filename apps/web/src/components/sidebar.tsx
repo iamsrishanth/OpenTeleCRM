@@ -31,6 +31,7 @@ import {
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth-context'
+import { useRole } from '@/lib/roles'
 import { asList, type WhatsAppConversation } from '@/lib/types'
 import { Badge } from '@/components/ui/badge'
 
@@ -71,11 +72,9 @@ const ADMIN_SETTINGS_NAV = [
 export function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { token, enterpriseId, userRole, setRole, logout } = useAuth()
+  const { token, enterpriseId, setRole, logout } = useAuth()
+  const { isAdmin, isAgent, ready: roleReady } = useRole()
   const [unread, setUnread] = useState(0)
-
-  const isAgent = userRole === 'agent'
-  const isAdmin = userRole === 'admin'
 
   useEffect(() => {
     if (!token || !enterpriseId) return
@@ -149,7 +148,7 @@ export function Sidebar() {
         </div>
 
         {/* CRM Pipeline Modules (Shown to Admin) */}
-        {isAdmin && (
+        {isAdmin && roleReady && (
           <div className="pt-3">
             <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
               Admin CRM & Pipelines
@@ -206,7 +205,7 @@ export function Sidebar() {
         </div>
 
         {/* Admin Settings & Billing (Admin Only) */}
-        {isAdmin && (
+        {isAdmin && roleReady && (
           <div className="pt-3">
             <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
               Admin & Enterprise

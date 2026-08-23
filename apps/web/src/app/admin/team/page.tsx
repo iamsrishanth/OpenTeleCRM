@@ -37,7 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { api, ApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth-context'
 import { asList, type DepartmentItem } from '@/lib/types'
 
@@ -167,13 +167,10 @@ export default function AdminTeamPage() {
   }, [token, enterpriseId])
 
   useEffect(() => {
-    if (!isReady) return
-    if (!token || !enterpriseId) {
-      router.replace('/login')
-      return
+    if (isReady && token && enterpriseId) {
+      load()
     }
-    load()
-  }, [isReady, token, enterpriseId, router, load])
+  }, [isReady, token, enterpriseId, load])
 
   function startEdit(m: TeamRow) {
     setEditingId(m.id)

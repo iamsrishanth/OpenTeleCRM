@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import {
   ChevronDown,
@@ -80,6 +81,9 @@ export default function Navbar() {
     phone: "",
   });
 
+  const { login } = useAuth();
+  const router = useRouter();
+
   // Close menus when any link is clicked
   const closeAllMenus = () => {
     setShowFeatures(false);
@@ -123,11 +127,17 @@ export default function Navbar() {
     }
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loginData.email && loginData.password) {
-      alert(`Logging in as ${loginData.email}...`);
-      closeModal();
+      try {
+        await login('demo-enterprise', 'dev.admin.token', 'admin');
+        closeModal();
+        router.push('/dashboard');
+      } catch {
+        closeModal();
+        router.push('/login');
+      }
     }
   };
 

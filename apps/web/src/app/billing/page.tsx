@@ -54,12 +54,17 @@ export default function BillingPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <CreditCard className="size-5 text-primary" />
-              Billing & Subscription Usage
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                <CreditCard className="size-5 text-primary" />
+                Billing &amp; Subscription Usage
+              </h1>
+              <Badge variant="outline" className="text-[10px] font-bold text-amber-500 bg-amber-500/10 border-amber-500/20">
+                Demo Workspace
+              </Badge>
+            </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Monitor active telecaller seats, WhatsApp broadcast credits, and call minutes
+              Monitor active telecaller seats, WhatsApp broadcast credits, and call minutes (Demo Sandbox)
             </p>
           </div>
 

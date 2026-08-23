@@ -158,14 +158,13 @@ export function LiveAgentLeaderboard() {
         <div>
           <div className="flex items-center gap-2">
             <Trophy className="size-5 text-amber-400" />
-            <CardTitle className="text-base font-semibold">Live Telecaller Leaderboard</CardTitle>
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
+            <CardTitle className="text-base font-semibold">Telecaller Leaderboard</CardTitle>
+            <Badge variant="outline" className="text-[10px] font-bold text-amber-500 bg-amber-500/10 border-amber-500/20">
+              Demo Data
+            </Badge>
           </div>
           <CardDescription className="text-xs mt-0.5">
-            Real-time caller productivity, talk time & conversion metrics
+            Caller productivity, talk time & conversion metrics (Demo Environment Benchmark)
           </CardDescription>
         </div>
 

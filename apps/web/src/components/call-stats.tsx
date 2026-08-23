@@ -60,9 +60,14 @@ export function CallStatsOverview() {
               <div className={`flex size-10 items-center justify-center rounded-xl border ${accent}`}>
                 <Icon className="size-5" />
               </div>
-              <Badge variant="outline" className="text-[10px] font-bold text-emerald-500 bg-emerald-500/5 border-emerald-500/20">
-                {trend}
-              </Badge>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" className="text-[9px] font-bold text-muted-foreground bg-muted/30">
+                  Demo
+                </Badge>
+                <Badge variant="outline" className="text-[10px] font-bold text-emerald-500 bg-emerald-500/5 border-emerald-500/20">
+                  {trend}
+                </Badge>
+              </div>
             </div>
             <div className="mt-3">
               <p className="text-xs text-muted-foreground font-medium">{label}</p>

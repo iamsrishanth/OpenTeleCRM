@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Loader2,
   Download,
+  Table as TableIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -26,6 +27,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { api } from '@/lib/api'
+
+interface ParsedLeadRow {
+  name: string
+  phone: string
+  email: string
+  city?: string
+  source?: string
+}
 
 interface ImportModalProps {
   open: boolean
@@ -40,18 +50,76 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
   const [leadSource, setLeadSource] = useState('CSV Bulk Import')
   const [distributionStrategy, setDistributionStrategy] = useState<'round-robin' | 'unassigned' | 'specific'>('round-robin')
   const [importing, setImporting] = useState(false)
-  const [previewCount, setPreviewCount] = useState(145)
+  const [parsedRows, setParsedRows] = useState<ParsedLeadRow[]>([])
+  const [previewRows, setPreviewRows] = useState<ParsedLeadRow[]>([])
+  const [importProgress, setImportProgress] = useState(0)
+  const [importedSuccessCount, setImportedSuccessCount] = useState(0)
+
+  // Real CSV text parsing
+  const parseCSVContent = (content: string) => {
+    const lines = content
+      .split(/\r\n|\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0)
+    if (lines.length <= 1) {
+      toast.error('The uploaded file appears to be empty or missing data rows.')
+      return
+    }
+
+    const headers = lines[0]
+      .split(',')
+      .map((h) => h.trim().toLowerCase().replace(/['"]/g, ''))
+
+    const nameIdx = headers.findIndex((h) => h.includes('name'))
+    const phoneIdx = headers.findIndex((h) => h.includes('phone') || h.includes('mobile') || h.includes('contact'))
+    const emailIdx = headers.findIndex((h) => h.includes('email') || h.includes('mail'))
+    const cityIdx = headers.findIndex((h) => h.includes('city') || h.includes('location'))
+    const sourceIdx = headers.findIndex((h) => h.includes('source'))
+
+    const validRows: ParsedLeadRow[] = []
+    for (let i = 1; i < lines.length; i++) {
+      const parts = lines[i].split(',').map((p) => p.trim().replace(/^["']|["']$/g, ''))
+      const name = nameIdx !== -1 ? parts[nameIdx] || '' : parts[0] || ''
+      const phone = phoneIdx !== -1 ? parts[phoneIdx] || '' : parts[1] || ''
+      const email = emailIdx !== -1 ? parts[emailIdx] || '' : parts[2] || ''
+      const city = cityIdx !== -1 ? parts[cityIdx] || '' : parts[3] || ''
+      const source = sourceIdx !== -1 ? parts[sourceIdx] || '' : ''
+
+      if (name || phone || email) {
+        validRows.push({ name, phone, email, city, source })
+      }
+    }
+
+    if (validRows.length === 0) {
+      toast.error('No valid contact rows detected. Please check CSV format.')
+      return
+    }
+
+    setParsedRows(validRows)
+    setPreviewRows(validRows.slice(0, 4))
+  }
+
+  const handleProcessFile = (selectedFile: File) => {
+    setFile(selectedFile)
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      const text = event.target?.result as string
+      if (text) {
+        parseCSVContent(text)
+      }
+    }
+    reader.readAsText(selectedFile)
+  }
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const droppedFile = e.dataTransfer.files[0]
-      if (droppedFile.name.endsWith('.csv') || droppedFile.name.endsWith('.xlsx')) {
-        setFile(droppedFile)
-        setPreviewCount(Math.floor(Math.random() * 200) + 50)
+      if (droppedFile.name.endsWith('.csv') || droppedFile.name.endsWith('.txt')) {
+        handleProcessFile(droppedFile)
       } else {
-        toast.error('Please upload a .csv or .xlsx file')
+        toast.error('Please upload a .csv or .txt file')
       }
     }
   }
@@ -59,21 +127,77 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selectedFile = e.target.files[0]
-      setFile(selectedFile)
-      setPreviewCount(Math.floor(Math.random() * 200) + 50)
+      handleProcessFile(selectedFile)
     }
   }
 
-  const handleStartImport = () => {
+  // Real backend lead ingestion API call
+  const handleStartImport = async () => {
+    if (parsedRows.length === 0) {
+      toast.error('No rows to import.')
+      return
+    }
+
     setImporting(true)
-    setTimeout(() => {
-      setImporting(false)
+    setImportProgress(0)
+    let successCount = 0
+
+    try {
+      const batchSize = 5
+      for (let i = 0; i < parsedRows.length; i += batchSize) {
+        const batch = parsedRows.slice(i, i + batchSize)
+        await Promise.allSettled(
+          batch.map(async (row) => {
+            try {
+              await api.post('/lead', {
+                name: row.name || 'Unnamed Lead',
+                phone: row.phone || null,
+                email: row.email || null,
+                source: row.source || leadSource,
+                tags: ['CSV-Import', leadSource],
+              })
+              successCount++
+            } catch {
+              // Row level error resilience
+            }
+          })
+        )
+        const progress = Math.min(100, Math.round(((i + batch.length) / parsedRows.length) * 100))
+        setImportProgress(progress)
+      }
+
+      setImportedSuccessCount(successCount)
       setStep(3)
       if (onImportComplete) {
-        onImportComplete(previewCount)
+        onImportComplete(successCount)
       }
-      toast.success(`${previewCount} contacts imported successfully!`)
-    }, 1500)
+      toast.success(`${successCount} contacts imported and saved to database!`)
+    } catch (err) {
+      toast.error('Import completed with some errors.')
+      setStep(3)
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  // Real Template Generator & Download
+  const handleDownloadTemplate = () => {
+    const templateContent =
+      'Full Name,Phone Number,Email Address,City,Source\n' +
+      'Aarav Sharma,+919876543210,aarav.sharma@example.com,Mumbai,Meta Lead Ads\n' +
+      'Priya Patel,+919812345678,priya.patel@example.com,Bangalore,MagicBricks\n' +
+      'Rohan Verma,+919823456789,rohan.verma@example.com,Delhi,Website Form\n'
+
+    const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.setAttribute('href', url)
+    link.setAttribute('download', 'telecrm_lead_import_template.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    toast.success('Sample TeleCRM import template downloaded!')
   }
 
   const handleClose = () => {
@@ -81,6 +205,9 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
     setTimeout(() => {
       setStep(1)
       setFile(null)
+      setParsedRows([])
+      setPreviewRows([])
+      setImportProgress(0)
     }, 300)
   }
 
@@ -93,7 +220,7 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
               <FileSpreadsheet className="size-4" />
             </div>
             <div>
-              <DialogTitle className="text-lg">Import Contacts & CSV</DialogTitle>
+              <DialogTitle className="text-lg">Import Contacts &amp; CSV</DialogTitle>
               <DialogDescription>
                 Bulk upload lead records and auto-distribute to telecallers
               </DialogDescription>
@@ -126,12 +253,16 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
                   </div>
                   <p className="font-semibold text-foreground">{file.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {(file.size / 1024).toFixed(1)} KB • Detected ~{previewCount} rows
+                    {(file.size / 1024).toFixed(1)} KB • {parsedRows.length} valid rows parsed
                   </p>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setFile(null)}
+                    onClick={() => {
+                      setFile(null)
+                      setParsedRows([])
+                      setPreviewRows([])
+                    }}
                     className="mt-2 text-xs"
                   >
                     Change File
@@ -144,17 +275,17 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      Drag and drop your spreadsheet here
+                      Drag and drop your CSV spreadsheet here
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Supports .CSV, .XLSX (up to 50,000 leads per batch)
+                      Supports .CSV and formatted text (automatic header detection)
                     </p>
                   </div>
                   <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted transition-colors text-foreground">
                     Browse Files
                     <input
                       type="file"
-                      accept=".csv, .xlsx"
+                      accept=".csv, .txt"
                       onChange={handleFileChange}
                       className="hidden"
                     />
@@ -170,10 +301,8 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-primary hover:text-primary gap-1 text-xs"
-                onClick={() => {
-                  toast.info('Sample TeleCRM import template downloaded')
-                }}
+                className="text-primary hover:text-primary gap-1 text-xs cursor-pointer"
+                onClick={handleDownloadTemplate}
               >
                 <Download className="size-3.5" /> Download Template
               </Button>
@@ -181,7 +310,7 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
           </div>
         )}
 
-        {/* STEP 2: Column Mapping & Distribution */}
+        {/* STEP 2: Column Mapping & Distribution Preview */}
         {step === 2 && (
           <div className="space-y-4 py-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -210,27 +339,56 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
               </div>
             </div>
 
+            {/* Parsed Rows Preview Table */}
             <div className="rounded-lg border border-border p-3 space-y-2 bg-muted/30">
-              <p className="text-xs font-semibold text-foreground">Detected Column Mapping:</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                <div className="p-2 rounded bg-background border border-border">
-                  <span className="text-muted-foreground block">Name</span>
-                  <span className="font-medium text-emerald-500 font-mono">Column A ✓</span>
-                </div>
-                <div className="p-2 rounded bg-background border border-border">
-                  <span className="text-muted-foreground block">Phone</span>
-                  <span className="font-medium text-emerald-500 font-mono">Column B ✓</span>
-                </div>
-                <div className="p-2 rounded bg-background border border-border">
-                  <span className="text-muted-foreground block">Email</span>
-                  <span className="font-medium text-emerald-500 font-mono">Column C ✓</span>
-                </div>
-                <div className="p-2 rounded bg-background border border-border">
-                  <span className="text-muted-foreground block">City / State</span>
-                  <span className="font-medium text-emerald-500 font-mono">Column D ✓</span>
-                </div>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <TableIcon className="size-3.5 text-primary" /> Parsed Data Preview ({parsedRows.length} Rows):
+                </p>
+                <Badge variant="outline" className="text-[10px] text-emerald-500 border-emerald-500/30">
+                  Ready to Ingest
+                </Badge>
+              </div>
+
+              <div className="max-h-40 overflow-y-auto rounded border border-border/80 bg-background text-[11px]">
+                <table className="w-full text-left">
+                  <thead className="bg-muted/50 border-b border-border/60 text-muted-foreground">
+                    <tr>
+                      <th className="p-2">Name</th>
+                      <th className="p-2">Phone</th>
+                      <th className="p-2">Email</th>
+                      <th className="p-2">City</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {previewRows.map((r, idx) => (
+                      <tr key={idx} className="border-b border-border/40 last:border-0">
+                        <td className="p-2 font-medium">{r.name || '—'}</td>
+                        <td className="p-2 text-muted-foreground">{r.phone || '—'}</td>
+                        <td className="p-2 text-muted-foreground">{r.email || '—'}</td>
+                        <td className="p-2 text-muted-foreground">{r.city || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
+
+            {/* Import Progress Bar */}
+            {importing && (
+              <div className="space-y-1.5 pt-1">
+                <div className="flex justify-between text-xs font-medium">
+                  <span>Ingesting leads to CRM database...</span>
+                  <span>{importProgress}%</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full bg-primary transition-all duration-300 rounded-full"
+                    style={{ width: `${importProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -243,7 +401,7 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
             <div>
               <h3 className="text-lg font-bold text-foreground">Import Completed!</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                <span className="font-bold text-foreground">{previewCount} leads</span> have been processed, deduplicated, and queued in the CRM dialer.
+                <span className="font-bold text-foreground">{importedSuccessCount} leads</span> have been saved to the database, tagged as <span className="font-mono text-primary font-bold">[{leadSource}]</span>, and queued for telecallers.
               </p>
             </div>
             <div className="flex justify-center gap-2 pt-2">
@@ -256,26 +414,26 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
         <DialogFooter className="gap-2 sm:gap-0">
           {step === 1 && (
             <Button
-              disabled={!file}
+              disabled={!file || parsedRows.length === 0}
               onClick={() => setStep(2)}
               className="gap-1.5"
             >
-              Continue to Mapping <ArrowRight className="size-3.5" />
+              Continue to Mapping ({parsedRows.length} Rows) <ArrowRight className="size-3.5" />
             </Button>
           )}
 
           {step === 2 && (
             <>
-              <Button variant="outline" onClick={() => setStep(1)}>
+              <Button variant="outline" onClick={() => setStep(1)} disabled={importing}>
                 Back
               </Button>
-              <Button onClick={handleStartImport} disabled={importing} className="gap-1.5">
+              <Button onClick={handleStartImport} disabled={importing || parsedRows.length === 0} className="gap-1.5">
                 {importing ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" /> Importing...
+                    <Loader2 className="size-3.5 animate-spin" /> Ingesting ({importProgress}%)...
                   </>
                 ) : (
-                  <>Start Import ({previewCount} Leads)</>
+                  <>Start Import ({parsedRows.length} Leads)</>
                 )}
               </Button>
             </>
