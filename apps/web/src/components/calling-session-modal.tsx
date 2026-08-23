@@ -28,6 +28,11 @@ import {
   X,
   Play,
   RotateCcw,
+  Copy,
+  BookOpen,
+  HelpCircle,
+  Smartphone,
+  ChevronDown,
 } from 'lucide-react'
 import {
   Dialog,
@@ -62,28 +67,43 @@ interface CallingSessionModalProps {
 }
 
 const OUTCOMES = [
-  { id: 'connected', label: 'Connected / Spoke', color: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/20' },
-  { id: 'busy', label: 'Busy / Waiting', color: 'bg-amber-500/10 text-amber-500 border-amber-500/30 hover:bg-amber-500/20' },
-  { id: 'no_answer', label: 'No Answer / Ringing', color: 'bg-rose-500/10 text-rose-500 border-rose-500/30 hover:bg-rose-500/20' },
-  { id: 'not_interested', label: 'Not Interested', color: 'bg-muted text-muted-foreground border-border hover:bg-muted/80' },
-  { id: 'deal_closed', label: 'Deal Closed 🎉', color: 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/20 font-bold' },
-  { id: 'wrong_number', label: 'Wrong / Invalid', color: 'bg-destructive/10 text-destructive border-destructive/30 hover:bg-destructive/20' },
+  { id: 'connected', label: 'Connected / Spoke', color: 'border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10' },
+  { id: 'busy', label: 'Busy / Waiting', color: 'border-amber-500/40 text-amber-500 hover:bg-amber-500/10' },
+  { id: 'no_answer', label: 'No Answer / Ringing', color: 'border-rose-500/40 text-rose-500 hover:bg-rose-500/10' },
+  { id: 'not_interested', label: 'Not Interested', color: 'border-slate-400/40 text-muted-foreground hover:bg-muted' },
+  { id: 'deal_closed', label: 'Deal Closed 🎉', color: 'border-primary/50 text-primary font-bold hover:bg-primary/10' },
+  { id: 'wrong_number', label: 'Wrong Number', color: 'border-destructive/40 text-destructive hover:bg-destructive/10' },
 ]
 
 const QUICK_TAGS = [
-  'Budget Issue',
-  'Decision Maker Out',
-  'Needs 3BHK Quote',
-  'Callback after 5 PM',
-  'Interested in Demo',
-  'Send WhatsApp Brochure',
+  '#BudgetIssue',
+  '#DecisionMakerOut',
+  '#Needs3BHKQuote',
+  '#CallbackAfter5PM',
+  '#InterestedInDemo',
+  '#SendWhatsAppBrochure',
 ]
 
 const WHATSAPP_TEMPLATES = [
-  { id: 'brochure', title: 'Product Brochure', text: 'Hi {name}, thank you for speaking with us! Here is our product brochure and feature breakdown: https://telecrm.in/brochure' },
-  { id: 'location', title: 'Office Location', text: 'Hi {name}, here is our office location on Google Maps: https://maps.google.com/?q=TeleCRM+Office' },
-  { id: 'pricing', title: 'Pricing & Quotation', text: 'Hi {name}, as discussed on our call, here is the customized proposal and pricing plan for your team.' },
-  { id: 'callback', title: 'Follow-Up Confirmation', text: 'Hi {name}, confirming our scheduled follow-up call for {time}. Looking forward to connecting!' },
+  { id: 'brochure', title: 'Product Brochure', desc: 'Syllabus, Brochure & Layout PDF', text: 'Hi {name}, thank you for speaking with us! Here is our product brochure and feature breakdown: https://telecrm.in/brochure' },
+  { id: 'location', title: 'Office Location', desc: 'Google Maps directions pin', text: 'Hi {name}, here is our office location on Google Maps: https://maps.google.com/?q=TeleCRM+Office' },
+  { id: 'pricing', title: 'Pricing Quotation', desc: 'Commercial quotation & discounts', text: 'Hi {name}, as discussed on our call, here is the customized proposal and pricing plan for your team.' },
+  { id: 'callback', title: 'Follow-Up Confirmation', desc: 'Calendar slot time reminder', text: 'Hi {name}, confirming our scheduled follow-up call for {time}. Looking forward to connecting!' },
+]
+
+const OBJECTION_SCRIPTS = [
+  {
+    objection: '"Price is too high / Out of budget"',
+    response: 'I completely understand budget is key. We offer structured milestone installments and flexible plans. Let me send our lowest monthly starter scheme on WhatsApp right now.',
+  },
+  {
+    objection: '"Currently using another CRM / competitor"',
+    response: 'Many of our top clients switched from legacy tools because of our 1-click WhatsApp automation and mobile SIM calling. Can I show you a 5-minute live comparison?',
+  },
+  {
+    objection: '"Not interested right now / Call me later"',
+    response: 'No problem at all! When would be a convenient 2-minute window next week so I don’t disturb you during busy hours?',
+  },
 ]
 
 export function CallingSessionModal({
@@ -100,6 +120,8 @@ export function CallingSessionModal({
   const [notes, setNotes] = useState('')
   const [callbackTime, setCallbackTime] = useState('')
   const [whatsappSent, setWhatsappSent] = useState<string | null>(null)
+  const [showObjections, setShowObjections] = useState(false)
+  const [dialRoute, setDialRoute] = useState<'sim1' | 'sim2' | 'cloud'>('sim1')
 
   const currentLead = leadsQueue[currentIndex] || leadsQueue[0]
   const timerRef = useRef<NodeJS.Timeout | null>(null)
@@ -127,7 +149,7 @@ export function CallingSessionModal({
   const handleStartCall = () => {
     setIsCalling(true)
     setCallDuration(0)
-    toast.success(`Dialing ${currentLead?.name} (${currentLead?.phone})...`)
+    toast.success(`Dialing ${currentLead?.name} (${currentLead?.phone}) via ${dialRoute.toUpperCase()}...`)
   }
 
   const handleEndCall = () => {
@@ -145,7 +167,7 @@ export function CallingSessionModal({
           lastCallDuration: callDuration,
         },
       }).catch(() => {
-        // Fallback for demo queue
+        // Non-blocking fallback
       })
       if (onCompleteLead) {
         onCompleteLead(currentLead.id, selectedOutcome, notes)
@@ -165,6 +187,20 @@ export function CallingSessionModal({
     }
   }
 
+  const handleSkipLead = () => {
+    if (currentIndex < leadsQueue.length - 1) {
+      setCurrentIndex((prev) => prev + 1)
+      setIsCalling(false)
+      setCallDuration(0)
+      setSelectedOutcome(null)
+      setNotes('')
+      setWhatsappSent(null)
+      toast.info('Skipped to next lead in queue.')
+    } else {
+      onOpenChange(false)
+    }
+  }
+
   const handleSendWhatsApp = (tmpl: typeof WHATSAPP_TEMPLATES[0]) => {
     const text = tmpl.text.replace('{name}', currentLead?.name || 'there').replace('{time}', callbackTime || 'tomorrow')
     setWhatsappSent(tmpl.id)
@@ -172,157 +208,222 @@ export function CallingSessionModal({
   }
 
   const addQuickTag = (tag: string) => {
-    setNotes((prev) => (prev ? `${prev} • ${tag}` : tag))
+    setNotes((prev) => (prev ? `${prev} ${tag}` : tag))
+  }
+
+  const copyPhoneNumber = () => {
+    if (currentLead?.phone) {
+      navigator.clipboard.writeText(currentLead.phone)
+      toast.success('Phone number copied to clipboard!')
+    }
   }
 
   if (!currentLead) return null
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto bg-card border-border p-0 gap-0">
-        {/* Top Queue Bar */}
-        <div className="flex items-center justify-between px-6 py-3.5 bg-muted/60 border-b border-border text-xs">
-          <div className="flex items-center gap-2">
+      <DialogContent className="sm:max-w-5xl max-w-[95vw] max-h-[92vh] overflow-y-auto bg-card border-border p-0 gap-0 rounded-2xl shadow-2xl">
+        {/* Top Session Progress Bar */}
+        <div className="flex items-center justify-between px-6 py-3.5 bg-muted/60 border-b border-border text-xs shrink-0">
+          <div className="flex items-center gap-3">
             <span className="flex size-2 rounded-full bg-emerald-500 animate-ping" />
-            <span className="font-bold text-foreground">High-Speed Calling Session</span>
-            <Badge variant="outline" className="text-[10px] font-mono">
-              Queue: {currentIndex + 1} of {leadsQueue.length}
+            <span className="font-extrabold text-foreground">High-Speed Sequential Calling Desk</span>
+            <Badge variant="outline" className="text-[10px] font-mono bg-background">
+              Lead {currentIndex + 1} of {leadsQueue.length}
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground text-[11px]">
-              {leadsQueue.length - currentIndex - 1} leads remaining
+          <div className="flex items-center gap-3">
+            {/* Dial Route Selector */}
+            <div className="flex items-center gap-1.5 bg-background border border-border px-2 py-1 rounded-lg text-[11px]">
+              <Smartphone className="size-3 text-primary" />
+              <select
+                value={dialRoute}
+                onChange={(e) => setDialRoute(e.target.value as any)}
+                className="bg-transparent text-foreground font-semibold outline-none cursor-pointer text-[11px]"
+              >
+                <option value="sim1">SIM 1 (Jio)</option>
+                <option value="sim2">SIM 2 (Airtel)</option>
+                <option value="cloud">Cloud Telephony</option>
+              </select>
+            </div>
+
+            <span className="text-muted-foreground text-[11px] hidden sm:inline">
+              {leadsQueue.length - currentIndex - 1} remaining
             </span>
+
             <Button
               variant="ghost"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="h-7 w-7 p-0"
+              className="h-7 w-7 p-0 rounded-lg hover:bg-muted"
             >
               <X className="size-4" />
             </Button>
           </div>
         </div>
 
-        {/* Main 2-Column Split: Left = Lead Details & Dial Bar, Right = Outcomes & Notes */}
-        <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border">
+        {/* Main 2-Column Split: Left = Lead Details & Dial Bar (5 cols), Right = Outcomes & Notes (7 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border">
           
-          {/* LEFT: Lead Focus Card & Live Call Control (5 cols) */}
-          <div className="md:col-span-5 p-6 space-y-6 bg-muted/10">
-            {/* Prospect Information Header */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Badge
-                  variant="outline"
-                  className={`text-[10px] font-bold ${
-                    currentLead.priority === 'high'
-                      ? 'bg-rose-500/10 text-rose-500 border-rose-500/30'
-                      : 'bg-primary/10 text-primary border-primary/30'
-                  }`}
+          {/* LEFT: Lead Focus Card & Telephony Controls (5 cols) */}
+          <div className="lg:col-span-5 p-6 space-y-5 bg-muted/10 flex flex-col justify-between">
+            <div className="space-y-4">
+              {/* Badges & Name */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant="outline"
+                    className={`text-[10px] font-bold ${
+                      currentLead.priority === 'high'
+                        ? 'bg-rose-500/10 text-rose-500 border-rose-500/30'
+                        : 'bg-primary/10 text-primary border-primary/30'
+                    }`}
+                  >
+                    {currentLead.priority.toUpperCase()} PRIORITY
+                  </Badge>
+                  <Badge variant="secondary" className="text-[10px] uppercase font-mono">
+                    STAGE: {currentLead.stage}
+                  </Badge>
+                </div>
+
+                <div>
+                  <h2 className="text-2xl font-black text-foreground tracking-tight">
+                    {currentLead.name}
+                  </h2>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                    <Tag className="size-3 text-primary shrink-0" />
+                    <span>Source: {currentLead.source}</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Clean Non-Overlapping Contact Grid */}
+              <div className="rounded-xl border border-border bg-card p-4 space-y-2.5 text-xs shadow-xs">
+                {/* Phone */}
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/50">
+                  <span className="text-muted-foreground font-semibold flex items-center gap-1.5 shrink-0">
+                    <PhoneCall className="size-3.5 text-primary shrink-0" /> Phone
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono font-bold text-foreground text-sm">
+                      {currentLead.phone}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={copyPhoneNumber}
+                      className="p-1 text-muted-foreground hover:text-foreground rounded transition cursor-pointer"
+                      title="Copy Phone"
+                    >
+                      <Copy className="size-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Email */}
+                {currentLead.email && (
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/50">
+                    <span className="text-muted-foreground font-semibold flex items-center gap-1.5 shrink-0">
+                      <Mail className="size-3.5 text-primary shrink-0" /> Email
+                    </span>
+                    <span className="text-foreground truncate max-w-[200px] text-right font-medium">
+                      {currentLead.email}
+                    </span>
+                  </div>
+                )}
+
+                {/* Location */}
+                {currentLead.city && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground font-semibold flex items-center gap-1.5 shrink-0">
+                      <MapPin className="size-3.5 text-primary shrink-0" /> Location
+                    </span>
+                    <span className="text-foreground font-medium text-right">
+                      {currentLead.city}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Previous Conversation Notes */}
+              {currentLead.lastNotes && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-1 text-xs">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-500">
+                    <AlertCircle className="size-3" /> Previous Call Context
+                  </div>
+                  <p className="text-foreground text-[11px] leading-relaxed italic">
+                    &ldquo;{currentLead.lastNotes}&rdquo;
+                  </p>
+                </div>
+              )}
+
+              {/* Objection Handling Helper Toggle */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowObjections(!showObjections)}
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl border border-indigo-200/50 bg-indigo-50/40 text-indigo-700 text-xs font-bold hover:bg-indigo-50 transition cursor-pointer"
                 >
-                  {currentLead.priority.toUpperCase()} PRIORITY
-                </Badge>
-                <Badge variant="secondary" className="text-[10px] uppercase font-mono">
-                  {currentLead.stage}
-                </Badge>
-              </div>
+                  <span className="flex items-center gap-1.5">
+                    <BookOpen className="size-3.5 text-[#6C5CE7]" />
+                    <span>Live Call Objection Handling Cheat Sheet</span>
+                  </span>
+                  <ChevronDown className={`size-3.5 transition-transform ${showObjections ? 'rotate-180' : ''}`} />
+                </button>
 
-              <div>
-                <h3 className="text-2xl font-black text-foreground tracking-tight">
-                  {currentLead.name}
-                </h3>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-                  <Tag className="size-3 text-primary" /> Source: {currentLead.source}
-                </div>
+                {showObjections && (
+                  <div className="mt-2 space-y-2 p-3 rounded-xl bg-card border border-border text-[11px] animate-in fade-in duration-150">
+                    {OBJECTION_SCRIPTS.map((scr, idx) => (
+                      <div key={idx} className="space-y-1 pb-2 border-b border-border/40 last:border-0 last:pb-0">
+                        <p className="font-bold text-rose-500">{scr.objection}</p>
+                        <p className="text-muted-foreground leading-relaxed italic">{scr.response}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Contact Details Cards */}
-            <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between py-1 border-b border-border/50">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <PhoneCall className="size-3.5 text-primary" /> Phone
-                </span>
-                <span className="font-mono font-bold text-foreground text-sm">
-                  {currentLead.phone}
-                </span>
-              </div>
-
-              {currentLead.email && (
-                <div className="flex items-center justify-between py-1 border-b border-border/50">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Mail className="size-3.5" /> Email
-                  </span>
-                  <span className="font-mono text-muted-foreground">{currentLead.email}</span>
-                </div>
-              )}
-
-              {currentLead.city && (
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <MapPin className="size-3.5" /> Location
-                  </span>
-                  <span className="text-foreground font-medium">{currentLead.city}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Previous Notes Context */}
-            {currentLead.lastNotes && (
-              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs space-y-1">
-                <span className="text-[10px] font-bold text-amber-500 uppercase tracking-wider flex items-center gap-1">
-                  <AlertCircle className="size-3" /> Last Call Context
-                </span>
-                <p className="text-foreground/90 italic">&quot;{currentLead.lastNotes}&quot;</p>
-              </div>
-            )}
-
-            {/* LIVE CALL BAR */}
-            <div className="pt-2">
+            {/* 1-Click Dial Bar Action */}
+            <div className="pt-4">
               {!isCalling ? (
                 <Button
                   onClick={handleStartCall}
-                  className="w-full h-14 text-base font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl shadow-lg shadow-emerald-950/30 gap-2.5 transition-all transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+                  className="w-full h-14 font-extrabold text-sm gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/25 rounded-2xl transition cursor-pointer active:scale-98"
                 >
-                  <PhoneCall className="size-5" /> 1-Click Dial Now
+                  <PhoneCall className="size-5" />
+                  <span>1-Click Dial Now</span>
                 </Button>
               ) : (
-                <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-950/20 p-4 space-y-4 animate-in fade-in">
+                <div className="space-y-3 bg-card border border-emerald-500/40 p-4 rounded-2xl shadow-md animate-in fade-in">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="flex size-3 rounded-full bg-emerald-500 animate-ping" />
-                      <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
-                        Live Call In Progress
-                      </span>
+                      <span className="flex size-3 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="font-bold text-emerald-500 text-xs">Call In Progress</span>
                     </div>
-                    <span className="font-mono text-lg font-bold text-emerald-400 tabular-nums">
+                    <span className="font-mono text-lg font-black text-foreground">
                       {formatTimer(callDuration)}
                     </span>
                   </div>
 
-                  {/* Audio Controls */}
-                  <div className="flex items-center justify-center gap-3">
+                  <div className="flex items-center gap-2">
                     <Button
-                      variant="outline"
+                      variant={isMuted ? 'destructive' : 'outline'}
                       size="sm"
                       onClick={() => setIsMuted(!isMuted)}
-                      className={`size-10 rounded-full p-0 ${isMuted ? 'bg-rose-500/20 text-rose-400 border-rose-500' : ''}`}
+                      className="flex-1 text-xs gap-1.5"
                     >
-                      {isMuted ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+                      {isMuted ? <MicOff className="size-3.5" /> : <Mic className="size-3.5" />}
+                      {isMuted ? 'Muted' : 'Mute'}
                     </Button>
+
                     <Button
-                      variant="outline"
+                      variant="destructive"
                       size="sm"
-                      className="size-10 rounded-full p-0"
-                    >
-                      <Volume2 className="size-4" />
-                    </Button>
-                    <Button
                       onClick={handleEndCall}
-                      className="h-10 px-5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-full gap-2 shadow-md"
+                      className="flex-1 text-xs gap-1.5 font-bold"
                     >
-                      <PhoneOff className="size-4" /> Hang Up
+                      <PhoneOff className="size-3.5" /> End Call
                     </Button>
                   </div>
                 </div>
@@ -330,134 +431,128 @@ export function CallingSessionModal({
             </div>
           </div>
 
-          {/* RIGHT: High-Speed Dispositions, Quick Notes & WhatsApp (7 cols) */}
-          <div className="md:col-span-7 p-6 space-y-5">
-            {/* 1. One-Tap Outcome Buttons */}
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-foreground">1. Record Call Outcome</Label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {OUTCOMES.map((out) => {
-                  const isSelected = selectedOutcome === out.id
-                  return (
+          {/* RIGHT: Call Outcome, Quick Notes & Instant WhatsApp Dispatch (7 cols) */}
+          <div className="lg:col-span-7 p-6 space-y-6 flex flex-col justify-between">
+            <div className="space-y-5">
+              {/* SECTION 1: One-Tap Outcome Buttons */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-bold text-foreground">
+                    1. Record Call Disposition Outcome:
+                  </Label>
+                  <span className="text-[10px] text-muted-foreground font-medium">Select 1-tap outcome</span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {OUTCOMES.map((out) => {
+                    const isSelected = selectedOutcome === out.id
+                    return (
+                      <button
+                        key={out.id}
+                        type="button"
+                        onClick={() => setSelectedOutcome(out.id)}
+                        className={`p-3 rounded-xl border text-xs font-bold transition-all text-left flex items-center justify-between cursor-pointer ${out.color} ${
+                          isSelected
+                            ? 'bg-primary/15 border-primary text-primary shadow-sm ring-1 ring-primary'
+                            : 'bg-card'
+                        }`}
+                      >
+                        <span className="truncate pr-1">{out.label}</span>
+                        {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* SECTION 2: Quick Notes & Tag Selector */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-bold text-foreground">
+                    2. Call Notes &amp; Next Action:
+                  </Label>
+                  <span className="text-[10px] text-muted-foreground">Click tag to append</span>
+                </div>
+
+                {/* Tag Pills */}
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_TAGS.map((tag) => (
                     <button
-                      key={out.id}
-                      onClick={() => setSelectedOutcome(out.id)}
-                      className={`p-2.5 rounded-xl border text-xs font-semibold transition-all text-left flex items-center justify-between cursor-pointer ${
-                        isSelected
-                          ? 'border-primary bg-primary text-primary-foreground shadow-md'
-                          : out.color
-                      }`}
+                      key={tag}
+                      type="button"
+                      onClick={() => addQuickTag(tag)}
+                      className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-border bg-muted/40 hover:bg-primary/10 hover:border-primary/40 hover:text-primary transition cursor-pointer"
                     >
-                      <span>{out.label}</span>
-                      {isSelected && <Check className="size-3.5 shrink-0" />}
+                      {tag}
                     </button>
-                  )
-                })}
+                  ))}
+                </div>
+
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Type summary of conversation, client preferences, or follow-up details..."
+                  className="w-full h-20 rounded-xl border border-input bg-background p-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none"
+                />
+              </div>
+
+              {/* SECTION 3: 1-Click Instant WhatsApp Dispatch */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <MessageSquare className="size-3.5 text-emerald-500" />
+                    3. Dispatch Instant WhatsApp Template:
+                  </Label>
+                  <span className="text-[10px] text-emerald-600 font-bold">No number saving needed</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {WHATSAPP_TEMPLATES.map((tmpl) => {
+                    const isSent = whatsappSent === tmpl.id
+                    return (
+                      <button
+                        key={tmpl.id}
+                        type="button"
+                        onClick={() => handleSendWhatsApp(tmpl)}
+                        className={`p-2.5 rounded-xl border text-left text-xs transition-all flex items-center justify-between cursor-pointer ${
+                          isSent
+                            ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                            : 'border-border bg-card hover:border-emerald-500/40 hover:bg-emerald-50/20'
+                        }`}
+                      >
+                        <div className="truncate pr-2">
+                          <p className="font-bold text-foreground truncate">{tmpl.title}</p>
+                          <p className="text-[10px] text-muted-foreground truncate">{tmpl.desc}</p>
+                        </div>
+                        <Send className={`size-3.5 shrink-0 ${isSent ? 'text-emerald-600' : 'text-muted-foreground'}`} />
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* 2. Inline Quick Notes & Fast Tags */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-foreground">2. Quick Notes</Label>
-                <span className="text-[10px] text-muted-foreground">Click tag to append</span>
-              </div>
-
-              {/* Fast Tag Chips */}
-              <div className="flex flex-wrap gap-1.5">
-                {QUICK_TAGS.map((tag) => (
-                  <button
-                    key={tag}
-                    onClick={() => addQuickTag(tag)}
-                    className="px-2 py-0.5 rounded-md bg-muted/60 hover:bg-muted text-[10px] text-muted-foreground hover:text-foreground border border-border/60 transition cursor-pointer"
-                  >
-                    + {tag}
-                  </button>
-                ))}
-              </div>
-
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Type summary of conversation, prospect requirements, next steps..."
-                rows={3}
-                className="w-full rounded-xl border border-input bg-background p-3 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            </div>
-
-            {/* 3. WhatsApp Quick-Send Templates */}
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <MessageSquare className="size-3.5 text-emerald-400" />
-                3. Dispatch Instant WhatsApp Template
-              </Label>
-              <div className="grid grid-cols-2 gap-2">
-                {WHATSAPP_TEMPLATES.map((tmpl) => {
-                  const isSent = whatsappSent === tmpl.id
-                  return (
-                    <Button
-                      key={tmpl.id}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleSendWhatsApp(tmpl)}
-                      className={`h-9 text-xs justify-between font-medium border-border/80 ${
-                        isSent ? 'border-emerald-500 bg-emerald-500/10 text-emerald-500' : ''
-                      }`}
-                    >
-                      <span className="truncate">{tmpl.title}</span>
-                      {isSent ? <Check className="size-3.5 text-emerald-500" /> : <Send className="size-3 text-muted-foreground" />}
-                    </Button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* 4. Schedule Follow-Up Callback Picker */}
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Calendar className="size-3.5 text-primary" />
-                4. Next Follow-Up Schedule
-              </Label>
-              <div className="flex flex-wrap gap-2">
-                {['In 30 mins', 'Today 4:00 PM', 'Tomorrow 11:00 AM', 'Next Monday'].map((preset) => (
-                  <button
-                    key={preset}
-                    onClick={() => setCallbackTime(preset)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
-                      callbackTime === preset
-                        ? 'bg-primary/15 text-primary border-primary'
-                        : 'border-border bg-muted/30 text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom Actions: Next Lead */}
-            <div className="pt-3 border-t border-border flex items-center justify-between">
+            {/* Bottom Footer Actions */}
+            <div className="pt-4 border-t border-border flex items-center justify-between gap-3">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  if (currentIndex > 0) setCurrentIndex((prev) => prev - 1)
-                }}
-                disabled={currentIndex === 0}
-                className="text-xs"
+                onClick={handleSkipLead}
+                className="text-xs text-muted-foreground hover:text-foreground"
               >
-                Previous Lead
+                Skip Lead
               </Button>
 
               <Button
                 onClick={handleNextLead}
-                className="gap-1.5 font-bold shadow-md bg-primary text-primary-foreground"
+                disabled={!selectedOutcome}
+                className="font-extrabold text-xs gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-md px-6 py-5 rounded-xl"
               >
-                Save & Next Lead in Queue <ChevronRight className="size-4" />
+                <span>Save Outcome &amp; Dial Next Lead</span>
+                <ArrowRight className="size-4" />
               </Button>
             </div>
           </div>
-
         </div>
       </DialogContent>
     </Dialog>
