@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { Topnav } from '@/components/topnav'
 import { useAuth, type UserRole } from '@/lib/auth-context'
+import { useRole } from '@/lib/roles'
 import { LoadingScreen } from '@/components/loading'
-import { ShieldAlert, ArrowRight, RefreshCw, Headphones, ShieldCheck } from 'lucide-react'
+import { ShieldAlert, Headphones } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -16,7 +17,8 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, requiredRole }: AppShellProps) {
-  const { isReady, token, enterpriseId, userRole, setRole } = useAuth()
+  const { isReady, token, enterpriseId } = useAuth()
+  const { isAdmin, ready: roleReady } = useRole()
   const router = useRouter()
 
   useEffect(() => {
@@ -26,16 +28,16 @@ export function AppShell({ children, requiredRole }: AppShellProps) {
     }
   }, [isReady, token, enterpriseId, router])
 
-  if (!isReady) {
-    return <LoadingScreen label="Checking authentication…" />
+  if (!isReady || !roleReady) {
+    return <LoadingScreen label="Checking session & permissions…" />
   }
 
   if (!token || !enterpriseId) {
     return <LoadingScreen label="Redirecting to login…" />
   }
 
-  // Role Gate: If page requires admin and user is logged in as agent
-  if (requiredRole === 'admin' && userRole === 'agent') {
+  // Server-authoritative Role Gate: If page requires admin and user is not an admin
+  if (requiredRole === 'admin' && !isAdmin) {
     return (
       <div className="flex h-screen overflow-hidden bg-background text-foreground">
         <Sidebar />
@@ -49,25 +51,15 @@ export function AppShell({ children, requiredRole }: AppShellProps) {
                 </div>
                 <CardTitle className="text-lg font-bold">Admin Permission Required</CardTitle>
                 <CardDescription className="text-xs">
-                  You are currently logged in as a <strong>Telecaller Agent</strong>. This administrative section is restricted to Admins & Sales Managers.
+                  You are currently logged in as a <strong>Telecaller Agent</strong>. This administrative section is restricted to Admins &amp; Sales Managers.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3 pt-2">
+              <CardContent className="pt-2">
                 <Button
                   onClick={() => router.push('/agent')}
                   className="w-full font-bold gap-2 bg-primary text-primary-foreground"
                 >
                   <Headphones className="size-4" /> Go to Telecaller Calling Hub
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setRole('admin')
-                    router.refresh()
-                  }}
-                  className="w-full text-xs font-semibold gap-1.5 border-border"
-                >
-                  <ShieldCheck className="size-3.5 text-primary" /> Switch to Admin Mode
                 </Button>
               </CardContent>
             </Card>

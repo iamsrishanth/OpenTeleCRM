@@ -72,7 +72,7 @@ const ADMIN_SETTINGS_NAV = [
 export function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { token, enterpriseId, setRole, logout } = useAuth()
+  const { token, enterpriseId, logout } = useAuth()
   const { isAdmin, isAgent, ready: roleReady } = useRole()
   const [unread, setUnread] = useState(0)
 
@@ -232,21 +232,19 @@ export function Sidebar() {
         )}
       </nav>
 
-      {/* Role Switcher & Sign Out Bar */}
+      {/* Role & Sign Out Bar */}
       <div className="border-t border-sidebar-border p-3 space-y-1.5">
-        <button
-          onClick={() => {
-            const nextRole = isAgent ? 'admin' : 'agent'
-            setRole(nextRole)
-            router.push(nextRole === 'agent' ? '/agent' : '/dashboard')
-          }}
-          className="flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground cursor-pointer"
-        >
-          <ArrowLeftRight className="size-3.5 text-primary" />
-          <span className="truncate">
-            Switch to {isAgent ? 'Admin' : 'Agent'} Mode
-          </span>
-        </button>
+        {isAdmin && roleReady && (
+          <Link
+            href={pathname.startsWith('/agent') ? '/dashboard' : '/agent'}
+            className="flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+          >
+            <ArrowLeftRight className="size-3.5 text-primary" />
+            <span className="truncate">
+              {pathname.startsWith('/agent') ? 'Back to Admin Portal' : 'Preview Telecaller Desk'}
+            </span>
+          </Link>
+        )}
 
         <button
           onClick={() => {

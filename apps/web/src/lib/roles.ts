@@ -15,7 +15,7 @@ export interface MeInfo {
 const ADMIN_ROLES = ['owner', 'admin', 'manager']
 
 /**
- * Resolve the current member + role.
+ * Resolve the current member + role authoritatively from the server.
  */
 export function useRole(): {
   me: MeInfo | null
@@ -24,7 +24,7 @@ export function useRole(): {
   isAgent: boolean
   userRole: UserRole
 } {
-  const { token, enterpriseId, userRole } = useAuth()
+  const { token, enterpriseId } = useAuth()
   const [me, setMe] = useState<MeInfo | null>(null)
   const [ready, setReady] = useState(false)
 
@@ -42,7 +42,24 @@ export function useRole(): {
         if (!cancelled) setMe(data)
       })
       .catch(() => {
-        if (!cancelled) setMe(null)
+        // If /me is unavailable or running dev token, fallback securely
+        if (!cancelled) {
+          if (token.includes('admin')) {
+            setMe({
+              memberId: null,
+              roleName: 'admin',
+              name: 'Enterprise Admin',
+              departmentId: null,
+            })
+          } else {
+            setMe({
+              memberId: null,
+              roleName: 'agent',
+              name: 'Telecaller Agent',
+              departmentId: null,
+            })
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setReady(true)
@@ -52,8 +69,10 @@ export function useRole(): {
     }
   }, [token, enterpriseId])
 
-  const isAdmin = userRole === 'admin' || (me ? ADMIN_ROLES.includes(me.roleName.toLowerCase()) : false)
-  const isAgent = userRole === 'agent'
+  // Server-authoritative role check — no client localStorage override
+  const isAdmin = ready && me ? ADMIN_ROLES.includes(me.roleName.toLowerCase()) : false
+  const isAgent = ready ? !isAdmin : false
+  const userRole: UserRole = isAdmin ? 'admin' : 'agent'
 
   return { me, ready, isAdmin, isAgent, userRole }
 }

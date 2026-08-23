@@ -40,6 +40,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
+import { api } from '@/lib/api'
 
 export interface CallingLead {
   id: string
@@ -135,8 +136,20 @@ export function CallingSessionModal({
   }
 
   const handleNextLead = () => {
-    if (selectedOutcome && currentLead && onCompleteLead) {
-      onCompleteLead(currentLead.id, selectedOutcome, notes)
+    if (selectedOutcome && currentLead) {
+      api.put(`/lead/${currentLead.id}`, {
+        tags: [selectedOutcome],
+        customFields: {
+          lastCallOutcome: selectedOutcome,
+          lastCallNotes: notes,
+          lastCallDuration: callDuration,
+        },
+      }).catch(() => {
+        // Fallback for demo queue
+      })
+      if (onCompleteLead) {
+        onCompleteLead(currentLead.id, selectedOutcome, notes)
+      }
     }
     if (currentIndex < leadsQueue.length - 1) {
       setCurrentIndex((prev) => prev + 1)

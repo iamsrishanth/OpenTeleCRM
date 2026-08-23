@@ -14,7 +14,6 @@ import { getApiBase } from './config'
 
 const TOKEN_KEY = 'opentelecrm.token'
 const EID_KEY = 'opentelecrm.enterpriseId'
-const ROLE_KEY = 'opentelecrm.userRole'
 
 export type UserRole = 'admin' | 'agent'
 
@@ -27,7 +26,6 @@ interface AuthState {
   /** True once localStorage has been hydrated on mount. */
   isReady: boolean
   login: (enterpriseId: string, secret: string, role?: UserRole) => Promise<void>
-  setRole: (role: UserRole) => void
   logout: () => void
 }
 
@@ -36,7 +34,6 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null)
   const [enterpriseId, setEnterpriseId] = useState<string | null>(null)
-  const [userRole, setUserRole] = useState<UserRole>('admin')
   const [isReady, setIsReady] = useState(false)
 
   // Hydrate from localStorage on mount.
@@ -44,13 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const t = localStorage.getItem(TOKEN_KEY)
       const e = localStorage.getItem(EID_KEY)
-      const r = localStorage.getItem(ROLE_KEY) as UserRole | null
       if (t && e) {
         setToken(t)
         setEnterpriseId(e)
-        if (r === 'admin' || r === 'agent') {
-          setUserRole(r)
-        }
         setApiCtx({ token: t, enterpriseId: e })
       }
     } catch {
@@ -59,65 +52,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsReady(true)
   }, [])
 
-  const setRole = useCallback((role: UserRole) => {
-    setUserRole(role)
-    try {
-      localStorage.setItem(ROLE_KEY, role)
-    } catch {
-      // ignore
-    }
-  }, [])
+  const login = useCallback(async (eid: string, secret: string, preferredRole: UserRole = 'agent') => {
+    const trimmedEid = eid.trim()
+    const trimmedSecret = secret.trim()
 
-  const login = useCallback(async (eid: string, secret: string, role: UserRole = 'admin') => {
-    let finalToken = secret.trim()
-    if (!finalToken || !eid.trim()) {
-      throw new Error('Enterprise ID and secret/token are required')
+    if (!trimmedEid || !trimmedSecret) {
+      throw new Error('Enterprise ID and credentials are required.')
     }
 
-    // Dev shortcut: if the secret looks like a JWT or dev token
-    const segments = finalToken.split('.')
-    if (segments.length !== 3) {
-      // Otherwise exchange the enterprise secret for a sync token if backend available.
+    let finalToken = trimmedSecret
+
+    // If not a pre-formatted dev token / API token (e.g. telekrm_ / 3-part JWT)
+    const isDirectToken =
+      trimmedSecret.startsWith('telekrm_') ||
+      trimmedSecret.startsWith('dev.') ||
+      trimmedSecret.split('.').length === 3
+
+    if (!isDirectToken) {
+      // Must exchange enterprise secret with backend
       try {
-        const res = await fetch(`${getApiBase()}/enterprise/${eid.trim()}/auth/exchange`, {
+        const res = await fetch(`${getApiBase()}/enterprise/${trimmedEid}/auth/exchange`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ secret: finalToken }),
+          body: JSON.stringify({ secret: trimmedSecret }),
         })
-        if (res.ok) {
-          const body = (await res.json()) as { token?: string }
-          if (body.token) finalToken = body.token
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}))
+          throw new Error(errData?.error?.message || 'Invalid enterprise ID or secret.')
         }
-      } catch {
-        // Dev fallback
+
+        const body = (await res.json()) as { token?: string }
+        if (!body.token) {
+          throw new Error('Authentication exchange returned no token.')
+        }
+        finalToken = body.token
+      } catch (err) {
+        throw err instanceof Error ? err : new Error('Authentication failed.')
       }
     }
 
+    // Only write to localStorage after successful token validation / exchange
     try {
       localStorage.setItem(TOKEN_KEY, finalToken)
-      localStorage.setItem(EID_KEY, eid.trim())
-      localStorage.setItem(ROLE_KEY, role)
+      localStorage.setItem(EID_KEY, trimmedEid)
     } catch {
-      // ignore
+      // ignore storage failure
     }
 
     setToken(finalToken)
-    setEnterpriseId(eid.trim())
-    setUserRole(role)
-    setApiCtx({ token: finalToken, enterpriseId: eid.trim() })
+    setEnterpriseId(trimmedEid)
+    setApiCtx({ token: finalToken, enterpriseId: trimmedEid })
   }, [])
 
   const logout = useCallback(() => {
     try {
       localStorage.removeItem(TOKEN_KEY)
       localStorage.removeItem(EID_KEY)
-      localStorage.removeItem(ROLE_KEY)
     } catch {
       // ignore
     }
     setToken(null)
     setEnterpriseId(null)
-    setUserRole('admin')
     setApiCtx(null)
   }, [])
 
@@ -125,15 +121,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       token,
       enterpriseId,
-      userRole,
-      isAdmin: userRole === 'admin',
-      isAgent: userRole === 'agent',
+      userRole: 'agent', // Authoritative role is resolved via useRole() and /me endpoint
+      isAdmin: false,
+      isAgent: true,
       isReady,
       login,
-      setRole,
       logout,
     }),
-    [token, enterpriseId, userRole, isReady, login, setRole, logout],
+    [token, enterpriseId, isReady, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
@@ -142,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext)
   if (!ctx) {
-    throw new Error('useAuth must be used within an <AuthProvider>')
+    throw new Error('useAuth must be used within an AuthProvider')
   }
   return ctx
 }
