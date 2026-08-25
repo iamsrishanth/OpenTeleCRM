@@ -2,7 +2,6 @@
 
 import { usePathname } from 'next/navigation'
 import { Search } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
 import { ThemeToggle } from '@/components/theme'
 
@@ -47,11 +46,6 @@ export function Topnav() {
         <Input placeholder="Search…" className="h-9 bg-muted/40 pl-8" />
       </div>
       <ThemeToggle />
-      <Avatar className="size-8">
-        <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">
-          OP
-        </AvatarFallback>
-      </Avatar>
     </header>
   )
 }
