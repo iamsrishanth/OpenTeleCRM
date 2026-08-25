@@ -17,6 +17,9 @@ import {
   HelpCircle,
   ArrowRight,
   ShieldCheck,
+  Shield,
+  Lock,
+  Database,
   UserCheck,
   X,
   Building2Icon,
@@ -326,6 +329,70 @@ export default function Home() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Enterprise Security & Anti-Theft Protection Preview Section */}
+      <section className="py-20 px-6 max-w-7xl mx-auto">
+        <div className="bg-gradient-to-tr from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-8 sm:p-14 text-white shadow-2xl space-y-10 relative overflow-hidden border border-indigo-500/20">
+          {/* Background Ambient Glow */}
+          <div className="absolute top-0 right-0 size-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-0 size-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 relative z-10">
+            <div className="space-y-3 max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-black text-indigo-300 bg-indigo-500/20 border border-indigo-400/30 px-3.5 py-1.5 rounded-full uppercase tracking-wider">
+                <Shield className="w-3.5 h-3.5 text-indigo-400" /> Enterprise Security &amp; Anti-Theft
+              </div>
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+                Bank-grade protection for your most valuable asset: your leads.
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-medium">
+                Prevent telecallers from stealing client databases, stop unauthorized CSV exports, and encrypt 100% of sales call recordings with military-grade AES-256 in AWS Mumbai.
+              </p>
+            </div>
+
+            <Link
+              href="/security"
+              className="inline-flex items-center gap-2 bg-[#6C5CE7] hover:bg-[#5A4AD4] text-white font-extrabold px-6 py-4 rounded-2xl text-xs sm:text-sm shadow-xl shadow-indigo-500/25 transition shrink-0 self-start lg:self-end cursor-pointer active:scale-95"
+            >
+              <span>See more Security &amp; Compliance</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          {/* 3 Pillars Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10 pt-2">
+            <div className="bg-white/5 border border-white/10 p-6 rounded-2xl space-y-3 backdrop-blur-sm">
+              <div className="size-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold">
+                <ShieldCheck className="size-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">Anti-Export &amp; Masking</h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Bulk CSV downloads are locked to Super Admins only. Dynamic phone masking prevents reps from saving client numbers to personal phones.
+              </p>
+            </div>
+
+            <div className="bg-white/5 border border-white/10 p-6 rounded-2xl space-y-3 backdrop-blur-sm">
+              <div className="size-10 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center font-bold">
+                <Lock className="size-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">AES-256 Call Audio Vault</h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                All voice recordings are encrypted at rest with AES-256 in AWS Mumbai data centers with role-gated QA supervisor playback controls.
+              </p>
+            </div>
+
+            <div className="bg-white/5 border border-white/10 p-6 rounded-2xl space-y-3 backdrop-blur-sm">
+              <div className="size-10 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center font-bold">
+                <Database className="size-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">Postgres Row-Level Security</h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Database-level tenant boundaries ensure zero cross-workspace data bleed, fully compliant with ISO 27001 and India&apos;s DPDP Act 2023.
+              </p>
+            </div>
           </div>
         </div>
       </section>
