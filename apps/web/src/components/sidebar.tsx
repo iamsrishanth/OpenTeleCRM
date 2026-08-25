@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   BarChart3,
   BellRing,
@@ -69,13 +69,25 @@ const ADMIN_SETTINGS_NAV = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
+// Preserve sidebar scroll position across route navigations
+let lastSidebarScrollTop = 0
+
 export function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { token, enterpriseId, logout } = useAuth()
   const { isAdmin, isAgent, ready: roleReady } = useRole()
   const [unread, setUnread] = useState(0)
+  const navRef = useRef<HTMLElement | null>(null)
 
+  // Restore scroll position after render/route change
+  useEffect(() => {
+    if (navRef.current && lastSidebarScrollTop > 0) {
+      navRef.current.scrollTop = lastSidebarScrollTop
+    }
+  }, [pathname])
+
+  // Track conversation badges
   useEffect(() => {
     if (!token || !enterpriseId) return
     let cancelled = false
@@ -97,10 +109,11 @@ export function Sidebar() {
   const homeHref = isAgent ? '/agent' : '/dashboard'
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar">
+    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar select-none">
       {/* Brand Header */}
       <Link
         href={homeHref}
+        scroll={false}
         className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4 hover:bg-sidebar-accent/50 transition-colors"
       >
         <div className="flex items-center gap-2.5">
@@ -121,7 +134,13 @@ export function Sidebar() {
         </Badge>
       </Link>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+      <nav
+        ref={navRef}
+        onScroll={(e) => {
+          lastSidebarScrollTop = e.currentTarget.scrollTop
+        }}
+        className="flex-1 space-y-1 overflow-y-auto p-3 scroll-smooth"
+      >
         {/* Telecaller Section */}
         <div>
           <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-primary">
@@ -133,6 +152,7 @@ export function Sidebar() {
               <Link
                 key={href}
                 href={href}
+                scroll={false}
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors font-medium',
                   active
@@ -151,7 +171,7 @@ export function Sidebar() {
         {isAdmin && roleReady && (
           <div className="pt-3">
             <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-              Admin CRM & Pipelines
+              Admin CRM &amp; Pipelines
             </p>
             {ADMIN_CRM_NAV.map(({ href, label, icon: Icon }) => {
               const active = pathname === href
@@ -159,6 +179,7 @@ export function Sidebar() {
                 <Link
                   key={href}
                   href={href}
+                  scroll={false}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                     active
@@ -182,7 +203,7 @@ export function Sidebar() {
         {/* Workforce Section */}
         <div className="pt-3">
           <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-            Workforce & Shifts
+            Workforce &amp; Shifts
           </p>
           {WORKFORCE_NAV.map(({ href, label, icon: Icon }) => {
             const active = pathname.startsWith(href)
@@ -190,6 +211,7 @@ export function Sidebar() {
               <Link
                 key={href}
                 href={href}
+                scroll={false}
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                   active
@@ -208,7 +230,7 @@ export function Sidebar() {
         {isAdmin && roleReady && (
           <div className="pt-3">
             <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-              Admin & Enterprise
+              Admin &amp; Enterprise
             </p>
             {ADMIN_SETTINGS_NAV.map(({ href, label, icon: Icon }) => {
               const active = pathname.startsWith(href)
@@ -216,6 +238,7 @@ export function Sidebar() {
                 <Link
                   key={href}
                   href={href}
+                  scroll={false}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                     active
@@ -233,10 +256,11 @@ export function Sidebar() {
       </nav>
 
       {/* Role & Sign Out Bar */}
-      <div className="border-t border-sidebar-border p-3 space-y-1.5">
+      <div className="border-t border-sidebar-border p-3 space-y-1.5 shrink-0">
         {isAdmin && roleReady && (
           <Link
             href={pathname.startsWith('/agent') ? '/dashboard' : '/agent'}
+            scroll={false}
             className="flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
           >
             <ArrowLeftRight className="size-3.5 text-primary" />
