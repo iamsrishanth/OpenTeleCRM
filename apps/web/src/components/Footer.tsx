@@ -277,6 +277,11 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/security" className="hover:text-white transition font-bold text-indigo-300">
+                    Security &amp; Compliance
+                  </Link>
+                </li>
+                <li>
                   <Link href="/features#integrations" className="hover:text-white transition">
                     Integrations
                   </Link>
