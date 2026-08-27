@@ -39,13 +39,17 @@ export default function SignupPage() {
     }
     setBusy(true)
     try {
-      // Register enterprise workspace and sign in as admin
-      const enterpriseSlug = companyName.toLowerCase().replace(/[^a-z0-9]/g, '-') || 'demo-enterprise'
-      await login(enterpriseSlug, 'dev.admin.token', 'admin')
-      toast.success(`🎉 Workspace "${companyName}" successfully registered!`)
-      router.replace('/dashboard')
+      const enterpriseSlug = companyName.toLowerCase().replace(/[^a-z0-9]/g, '-')
+      try {
+        await login(enterpriseSlug, password, 'admin')
+        toast.success(`🎉 Workspace "${companyName}" successfully registered!`)
+        router.replace('/dashboard')
+      } catch {
+        toast.info(`Registration recorded for ${companyName}! Please sign in with your Enterprise credentials.`)
+        router.replace('/login/admin')
+      }
     } catch (err) {
-      toast.error('Registration failed. Please try again.')
+      toast.error(err instanceof Error ? err.message : 'Registration failed. Please try again.')
     } finally {
       setBusy(false)
     }

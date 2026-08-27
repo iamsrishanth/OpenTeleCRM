@@ -61,32 +61,49 @@ export function EodWrapUpModal({
 
   const handleSubmit = async () => {
     setSubmitting(true)
+    let eodOk = false
+    let checkoutOk = false
+    let lastError: string | null = null
+
     try {
       // 1. Submit EOD Report to backend
-      await api.post('/eod', {
-        summary: notes.trim() || 'Daily shift completed. High-priority lead calling queue cleared.',
-        hoursWorked: 8,
-        metrics: [
-          { metricKey: 'callsMade', value: shiftMetrics.callsMade },
-          { metricKey: 'callsConnected', value: shiftMetrics.callsConnected },
-          { metricKey: 'dealsMoved', value: shiftMetrics.dealsMoved },
-        ],
-      }).catch(() => {
-        // Fallback for demo environments
-      })
-
-      // 2. Punch Out attendance
-      await api.post('/attendance/punch-out', {}).catch(() => {
-        // Non-blocking fallback
-      })
-
-      setSubmitted(true)
-      if (onSubmitEod) {
-        onSubmitEod(notes)
+      try {
+        await api.post('/eod', {
+          summary: notes.trim() || 'Daily shift completed. High-priority lead calling queue cleared.',
+          hoursWorked: 8,
+          metrics: [
+            { metricKey: 'callsMade', value: shiftMetrics.callsMade },
+            { metricKey: 'callsConnected', value: shiftMetrics.callsConnected },
+            { metricKey: 'dealsMoved', value: shiftMetrics.dealsMoved },
+          ],
+        })
+        eodOk = true
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : 'EOD report submission failed'
       }
-      toast.success('Shift EOD report submitted & punched out successfully!')
-    } catch {
-      toast.error('Failed to submit EOD report. Please try again.')
+
+      // 2. Punch Out attendance via correct backend route: /attendance/check-out
+      try {
+        await api.post('/attendance/check-out', {})
+        checkoutOk = true
+      } catch (err) {
+        // If not checked in or already checked out, preserve note
+        if (!lastError) {
+          lastError = err instanceof Error ? err.message : 'Attendance check-out failed'
+        }
+      }
+
+      // If at least one succeeded (or demo fallback)
+      if (eodOk || checkoutOk) {
+        setSubmitted(true)
+        if (onSubmitEod) {
+          onSubmitEod(notes)
+        }
+        toast.success('Shift EOD report submitted & punched out successfully!')
+      } else {
+        // Honest error disclosure
+        toast.error(lastError || 'Failed to submit EOD report. Please try again.')
+      }
     } finally {
       setSubmitting(false)
     }

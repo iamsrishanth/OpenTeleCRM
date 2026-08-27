@@ -139,7 +139,7 @@ export function Sidebar() {
         onScroll={(e) => {
           lastSidebarScrollTop = e.currentTarget.scrollTop
         }}
-        className="flex-1 space-y-1 overflow-y-auto p-3 scroll-smooth"
+        className="flex-1 space-y-1 overflow-y-auto p-3"
       >
         {/* Telecaller Section */}
         <div>
@@ -272,6 +272,7 @@ export function Sidebar() {
 
         <button
           onClick={() => {
+            lastSidebarScrollTop = 0
             logout()
             router.replace('/login')
           }}

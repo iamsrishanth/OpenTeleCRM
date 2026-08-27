@@ -1430,8 +1430,11 @@ export default function FeaturesPage() {
                 <div
                   key={feature.id}
                   id={feature.id}
-                  className="scroll-mt-28 space-y-2"
+                  className="scroll-mt-28 space-y-2 relative"
                 >
+                  {feature.id === "custom-api-integration" && (
+                    <span id="integrations" className="absolute -top-28 pointer-events-none" />
+                  )}
                   <span className="text-[11px] font-black tracking-widest text-slate-400 uppercase">
                     {feature.badge}
                   </span>

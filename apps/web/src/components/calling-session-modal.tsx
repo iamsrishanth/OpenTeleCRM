@@ -123,6 +123,8 @@ export function CallingSessionModal({
   const [showObjections, setShowObjections] = useState(false)
   const [dialRoute, setDialRoute] = useState<'sim1' | 'sim2' | 'cloud'>('sim1')
 
+  const [isSaving, setIsSaving] = useState(false)
+
   const currentLead = leadsQueue[currentIndex] || leadsQueue[0]
   const timerRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -157,33 +159,69 @@ export function CallingSessionModal({
     toast.info(`Call ended • Duration: ${formatTimer(callDuration)}`)
   }
 
-  const handleNextLead = () => {
-    if (selectedOutcome && currentLead) {
-      api.put(`/lead/${currentLead.id}`, {
-        tags: [selectedOutcome],
-        customFields: {
-          lastCallOutcome: selectedOutcome,
-          lastCallNotes: notes,
-          lastCallDuration: callDuration,
-        },
-      }).catch(() => {
-        // Non-blocking fallback
-      })
-      if (onCompleteLead) {
-        onCompleteLead(currentLead.id, selectedOutcome, notes)
-      }
+  // Outcome mapping to valid backend CallDisposition enum
+  const mapOutcomeToDisposition = (outcome: string) => {
+    switch (outcome) {
+      case 'connected':
+        return 'answered'
+      case 'busy':
+        return 'busy'
+      case 'no_answer':
+        return 'no_answer'
+      case 'not_interested':
+        return 'not_interested'
+      case 'deal_closed':
+        return 'converted'
+      case 'wrong_number':
+        return 'wrong_number'
+      default:
+        return 'other'
     }
-    if (currentIndex < leadsQueue.length - 1) {
-      setCurrentIndex((prev) => prev + 1)
-      setIsCalling(false)
-      setCallDuration(0)
-      setSelectedOutcome(null)
-      setNotes('')
-      setCallbackTime('')
-      setWhatsappSent(null)
-    } else {
-      toast.success('Calling queue completed for this session! 🎉')
-      onOpenChange(false)
+  }
+
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+  const handleNextLead = async () => {
+    if (isSaving) return
+    setIsSaving(true)
+
+    try {
+      if (selectedOutcome && currentLead) {
+        const isUUID = UUID_REGEX.test(currentLead.id)
+        const disposition = mapOutcomeToDisposition(selectedOutcome)
+
+        // 1. Log call to backend POST /calls
+        await api.post('/calls', {
+          phone: currentLead.phone,
+          direction: 'outbound',
+          status: 'completed',
+          disposition,
+          durationSec: callDuration,
+          note: notes.trim() || undefined,
+          leadId: isUUID ? currentLead.id : undefined,
+        }).catch(() => {
+          // Non-blocking fallback for offline/demo
+        })
+
+        if (onCompleteLead) {
+          onCompleteLead(currentLead.id, selectedOutcome, notes)
+        }
+      }
+
+      if (currentIndex < leadsQueue.length - 1) {
+        setCurrentIndex((prev) => prev + 1)
+        setIsCalling(false)
+        setCallDuration(0)
+        setSelectedOutcome(null)
+        setNotes('')
+        setCallbackTime('')
+        setWhatsappSent(null)
+      } else {
+        toast.success('Calling queue completed for this session! 🎉')
+        onOpenChange(false)
+      }
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -222,7 +260,7 @@ export function CallingSessionModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-5xl max-w-[95vw] max-h-[92vh] overflow-y-auto bg-card border-border p-0 gap-0 rounded-2xl shadow-2xl">
+      <DialogContent showCloseButton={false} className="sm:max-w-5xl max-w-[95vw] max-h-[92vh] overflow-y-auto bg-card border-border p-0 gap-0 rounded-2xl shadow-2xl">
         {/* Top Session Progress Bar */}
         <div className="flex items-center justify-between px-6 py-3.5 bg-muted/60 border-b border-border text-xs shrink-0">
           <div className="flex items-center gap-3">
@@ -545,11 +583,17 @@ export function CallingSessionModal({
 
               <Button
                 onClick={handleNextLead}
-                disabled={!selectedOutcome}
-                className="font-extrabold text-xs gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-md px-6 py-5 rounded-xl"
+                disabled={!selectedOutcome || isSaving}
+                className="font-extrabold text-xs gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-md px-6 py-5 rounded-xl cursor-pointer"
               >
-                <span>Save Outcome &amp; Dial Next Lead</span>
-                <ArrowRight className="size-4" />
+                {isSaving ? (
+                  <span>Saving Call Log...</span>
+                ) : (
+                  <>
+                    <span>Save Outcome &amp; Dial Next Lead</span>
+                    <ArrowRight className="size-4" />
+                  </>
+                )}
               </Button>
             </div>
           </div>

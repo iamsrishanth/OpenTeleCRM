@@ -62,10 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let finalToken = trimmedSecret
 
-    // If not a pre-formatted dev token / API token (e.g. telekrm_ / 3-part JWT)
+    // Only exact recognized token shapes (e.g. telekrm_ API tokens or 3-part JWTs) are treated as direct tokens
     const isDirectToken =
       trimmedSecret.startsWith('telekrm_') ||
-      trimmedSecret.startsWith('dev.') ||
       trimmedSecret.split('.').length === 3
 
     if (!isDirectToken) {
@@ -79,14 +78,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}))
-          throw new Error(errData?.error?.message || 'Invalid enterprise ID or secret.')
+          throw new Error(errData?.error?.message || 'Invalid enterprise ID or credentials.')
         }
 
-        const body = (await res.json()) as { token?: string }
-        if (!body.token) {
+        const body = (await res.json()) as { data?: { rawToken?: string }; token?: string }
+        const receivedToken = body.data?.rawToken || body.token
+        if (!receivedToken) {
           throw new Error('Authentication exchange returned no token.')
         }
-        finalToken = body.token
+        finalToken = receivedToken
       } catch (err) {
         throw err instanceof Error ? err : new Error('Authentication failed.')
       }

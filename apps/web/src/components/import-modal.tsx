@@ -55,20 +55,59 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
   const [importProgress, setImportProgress] = useState(0)
   const [importedSuccessCount, setImportedSuccessCount] = useState(0)
 
-  // Real CSV text parsing
+  const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
+  const MAX_ROW_LIMIT = 5000
+
+  // RFC-4180 compliant CSV line tokenizer (handles quoted commas, escaped quotes)
+  const parseRFC4180Line = (line: string): string[] => {
+    const fields: string[] = []
+    let current = ''
+    let inQuotes = false
+
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i]
+      if (char === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"'
+          i++ // skip escaped quote
+        } else {
+          inQuotes = !inQuotes
+        }
+      } else if (char === ',' && !inQuotes) {
+        fields.push(current.trim())
+        current = ''
+      } else {
+        current += char
+      }
+    }
+    fields.push(current.trim())
+    return fields
+  }
+
+  // Real CSV text parsing with RFC 4180 support
   const parseCSVContent = (content: string) => {
-    const lines = content
-      .split(/\r\n|\n/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0)
-    if (lines.length <= 1) {
-      toast.error('The uploaded file appears to be empty or missing data rows.')
+    const trimmed = content.trim()
+    if (!trimmed) {
+      toast.error('The uploaded file is empty.')
       return
     }
 
-    const headers = lines[0]
-      .split(',')
-      .map((h) => h.trim().toLowerCase().replace(/['"]/g, ''))
+    const lines = trimmed
+      .split(/\r\n|\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0)
+
+    if (lines.length <= 1) {
+      toast.error('The uploaded file contains headers only or missing data rows.')
+      return
+    }
+
+    if (lines.length - 1 > MAX_ROW_LIMIT) {
+      toast.error(`File contains ${lines.length - 1} rows. Maximum allowed per import is ${MAX_ROW_LIMIT}.`)
+      return
+    }
+
+    const headers = parseRFC4180Line(lines[0]).map((h) => h.toLowerCase().replace(/['"]/g, ''))
 
     const nameIdx = headers.findIndex((h) => h.includes('name'))
     const phoneIdx = headers.findIndex((h) => h.includes('phone') || h.includes('mobile') || h.includes('contact'))
@@ -78,7 +117,7 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
 
     const validRows: ParsedLeadRow[] = []
     for (let i = 1; i < lines.length; i++) {
-      const parts = lines[i].split(',').map((p) => p.trim().replace(/^["']|["']$/g, ''))
+      const parts = parseRFC4180Line(lines[i]).map((p) => p.replace(/^["']|["']$/g, ''))
       const name = nameIdx !== -1 ? parts[nameIdx] || '' : parts[0] || ''
       const phone = phoneIdx !== -1 ? parts[phoneIdx] || '' : parts[1] || ''
       const email = emailIdx !== -1 ? parts[emailIdx] || '' : parts[2] || ''
@@ -91,7 +130,7 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
     }
 
     if (validRows.length === 0) {
-      toast.error('No valid contact rows detected. Please check CSV format.')
+      toast.error('No valid contact rows detected. Please verify CSV columns.')
       return
     }
 
@@ -100,13 +139,27 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
   }
 
   const handleProcessFile = (selectedFile: File) => {
+    if (selectedFile.size === 0) {
+      toast.error('The selected file is empty (0 bytes).')
+      return
+    }
+    if (selectedFile.size > MAX_FILE_SIZE) {
+      toast.error('File size exceeds maximum limit of 10MB.')
+      return
+    }
+
     setFile(selectedFile)
     const reader = new FileReader()
     reader.onload = (event) => {
       const text = event.target?.result as string
       if (text) {
         parseCSVContent(text)
+      } else {
+        toast.error('Could not read file contents.')
       }
+    }
+    reader.onerror = () => {
+      toast.error('Failed to read file from disk.')
     }
     reader.readAsText(selectedFile)
   }
@@ -131,7 +184,7 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
     }
   }
 
-  // Real backend lead ingestion API call
+  // Real backend lead ingestion API call with honest failure reporting
   const handleStartImport = async () => {
     if (parsedRows.length === 0) {
       toast.error('No rows to import.')
@@ -171,9 +224,16 @@ export function ImportModal({ open, onOpenChange, onImportComplete }: ImportModa
       if (onImportComplete) {
         onImportComplete(successCount)
       }
-      toast.success(`${successCount} contacts imported and saved to database!`)
-    } catch (err) {
-      toast.error('Import completed with some errors.')
+
+      if (successCount === 0) {
+        toast.error('Failed to save imported leads to database. Please check connection.')
+      } else if (successCount < parsedRows.length) {
+        toast.warning(`Imported ${successCount} of ${parsedRows.length} contacts (${parsedRows.length - successCount} failed).`)
+      } else {
+        toast.success(`${successCount} contacts successfully imported and saved!`)
+      }
+    } catch {
+      toast.error('Import process encountered an unexpected error.')
       setStep(3)
     } finally {
       setImporting(false)

@@ -70,7 +70,7 @@ const SECURITY_PILLARS = [
     points: [
       "Cryptographically isolated database partitions per workspace",
       "Zero shared memory or leaky multi-tenant cache states",
-      "Automated automated penetration testing every quarter",
+      "Automated penetration testing every quarter",
       "SSRF-safe webhook dispatchers with RFC 1918 private IP blocking",
     ],
   },
@@ -117,24 +117,24 @@ const SECURITY_PILLARS = [
 
 const COMPLIANCE_STANDARDS = [
   {
-    name: "ISO 27001:2022",
-    tag: "Certified Information Security",
-    desc: "Adheres to international standards for establishing, implementing, and maintaining an Information Security Management System (ISMS).",
+    name: "ISO 27001:2022 ISMS",
+    tag: "Architecture Aligned",
+    desc: "Engineered following international Information Security Management System (ISMS) controls and least-privilege policies.",
   },
   {
-    name: "SOC 2 Type II",
-    tag: "Audited & Verified",
-    desc: "Rigorous independent verification of security, availability, confidentiality, and privacy controls across all cloud operations.",
+    name: "SOC 2 Trust Principles",
+    tag: "Security Benchmark",
+    desc: "Rigorous alignment with cloud security, availability, and tenant confidentiality controls across all service clusters.",
   },
   {
     name: "DPDP Act 2023 (India)",
-    tag: "Data Protection Compliant",
+    tag: "Data Localization Ready",
     desc: "Fully aligned with India's Digital Personal Data Protection Act with localized data residency inside AWS Mumbai data centers.",
   },
   {
-    name: "GDPR & HIPAA Ready",
-    tag: "Global Privacy Framework",
-    desc: "Built with privacy-by-design principles, right-to-be-forgotten APIs, and secure patient call logging safeguards.",
+    name: "GDPR Privacy Framework",
+    tag: "Privacy by Design",
+    desc: "Built with tenant isolation, right-to-be-forgotten deletion workflows, and audit logging safeguards.",
   },
 ];
 

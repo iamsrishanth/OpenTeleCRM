@@ -72,20 +72,13 @@ export function useRole(): {
           return data
         })
         .catch(() => {
-          // If /me is unavailable or running dev token, fallback securely
-          const fallback: MeInfo = token.includes('admin')
-            ? {
-                memberId: null,
-                roleName: 'admin',
-                name: 'Enterprise Admin',
-                departmentId: null,
-              }
-            : {
-                memberId: null,
-                roleName: 'agent',
-                name: 'Telecaller Agent',
-                departmentId: null,
-              }
+          // Fallback securely: strictly least-privilege 'agent' unconditionally
+          const fallback: MeInfo = {
+            memberId: null,
+            roleName: 'agent',
+            name: 'Telecaller Agent',
+            departmentId: null,
+          }
           cachedMe = fallback
           return fallback
         })

@@ -25,28 +25,43 @@ import { toast } from 'sonner'
 export default function AgentLoginPage() {
   const { login } = useAuth()
   const router = useRouter()
-  const [email, setEmail] = useState('ananya@company.com')
-  const [password, setPassword] = useState('caller@1234')
+  const [enterpriseId, setEnterpriseId] = useState('')
+  const [secret, setSecret] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showForgotHelp, setShowForgotHelp] = useState(false)
 
   async function handleAgentLogin(e: FormEvent) {
     e.preventDefault()
-    if (!email.trim() || !password.trim()) {
-      setError('Please enter both your email address and password.')
+    if (!enterpriseId.trim() || !secret.trim()) {
+      setError('Please enter both your Enterprise ID and password/token.')
       return
     }
 
     setBusy(true)
     setError(null)
     try {
-      const enterpriseSlug = 'demo-enterprise'
-      await login(enterpriseSlug, 'dev.agent.token', 'agent')
+      // Authenticate via backend exchange
+      await login(enterpriseId, secret, 'agent')
       toast.success('🎧 Welcome back! Signed in to Telecaller Calling Desk.')
       router.replace('/agent')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid telecaller credentials.')
+      setError(err instanceof Error ? err.message : 'Invalid Enterprise ID or telecaller secret.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleDemoAgentLogin() {
+    setBusy(true)
+    setError(null)
+    try {
+      // Explicitly unprivileged demo sandbox (no admin privileges)
+      await login('demo-enterprise', 'dev.agent.token', 'agent')
+      toast.info('🎧 Signed in with Telecaller Sandbox Demo Session.')
+      router.replace('/agent')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to launch demo session.')
     } finally {
       setBusy(false)
     }
@@ -91,29 +106,29 @@ export default function AgentLoginPage() {
 
         <form onSubmit={handleAgentLogin} className="space-y-4 text-xs">
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold">Gmail / Caller Email Address</Label>
+            <Label className="text-[11px] font-bold">Enterprise Tenant ID (UUID or slug)</Label>
             <div className="relative">
-              <Mail className="size-3.5 text-slate-400 absolute left-3 top-3" />
+              <Building className="size-3.5 text-slate-400 absolute left-3 top-3" />
               <Input
                 required
-                type="email"
-                placeholder="e.g. caller@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="pl-9 h-10 text-xs"
+                type="text"
+                placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000 or enterprise-slug"
+                value={enterpriseId}
+                onChange={(e) => setEnterpriseId(e.target.value)}
+                className="pl-9 h-10 text-xs font-mono"
               />
             </div>
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <Label className="text-[11px] font-bold">Desk Password</Label>
+              <Label className="text-[11px] font-bold">Agent Password or Direct Token</Label>
               <button
                 type="button"
                 onClick={() => setShowForgotHelp(true)}
                 className="text-[11px] font-bold text-cyan-700 hover:underline cursor-pointer"
               >
-                Forgot Password?
+                Forgot Credentials?
               </button>
             </div>
             <div className="relative">
@@ -121,9 +136,9 @@ export default function AgentLoginPage() {
               <Input
                 required
                 type="password"
-                placeholder="Enter your caller password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter caller password or token"
+                value={secret}
+                onChange={(e) => setSecret(e.target.value)}
                 className="pl-9 h-10 text-xs font-mono"
               />
             </div>
@@ -148,6 +163,24 @@ export default function AgentLoginPage() {
                 <ArrowRight className="size-4" />
               </>
             )}
+          </Button>
+
+          <div className="relative py-2 flex items-center justify-center">
+            <div className="border-t border-slate-200 w-full absolute" />
+            <span className="bg-white px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider relative">
+              OR EXPLORE DEMO
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={handleDemoAgentLogin}
+            className="w-full border-cyan-200 text-cyan-700 hover:bg-cyan-50/70 font-bold py-5 rounded-2xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <span>Launch 1-Click Telecaller Demo Desk (Agent Only)</span>
+            <Headphones className="size-3.5" />
           </Button>
         </form>
 

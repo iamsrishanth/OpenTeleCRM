@@ -283,7 +283,7 @@ export function LiveAgentLeaderboard() {
                         size="sm"
                         className="h-7 text-[11px] px-2 text-muted-foreground hover:text-primary gap-1"
                         onClick={() => {
-                          toast.info(`Connected to ${agent.name}'s live audio stream`)
+                          toast.info(`Supervisor live barge requires an active cloud telephony trunk (Enterprise SIP).`)
                         }}
                       >
                         <Headphones className="size-3" /> Listen In

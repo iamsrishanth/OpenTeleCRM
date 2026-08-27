@@ -281,17 +281,18 @@ export default function Home() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="py-20 bg-white border-t border-b border-slate-200/80 px-6">
+      <section id="testimonials" className="py-20 bg-white border-t border-b border-slate-200/80 px-6 scroll-mt-24">
+        <span id="reviews" className="sr-only" />
         <div className="max-w-7xl mx-auto space-y-16">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-black uppercase tracking-widest text-[#6C5CE7]">
-              CUSTOMER SUCCESS STORIES
+              CUSTOMER SHOWCASE
             </span>
             <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-              Loved by 1,000+ sales teams across India
+              Loved by sales teams across India
             </h2>
             <p className="text-slate-500 text-sm font-medium">
-              Here is how businesses scale their sales operations with TeleCRM.
+              Representative customer success stories demonstrating how businesses scale with TeleCRM.
             </p>
           </div>
 
@@ -334,7 +335,10 @@ export default function Home() {
       </section>
 
       {/* Enterprise Security & Anti-Theft Protection Preview Section */}
-      <section className="py-20 px-6 max-w-7xl mx-auto">
+      <section id="about" className="py-20 px-6 max-w-7xl mx-auto scroll-mt-24">
+        <span id="blogs" className="sr-only" />
+        <span id="refund" className="sr-only" />
+        <span id="affiliate" className="sr-only" />
         <div className="bg-gradient-to-tr from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-8 sm:p-14 text-white shadow-2xl space-y-10 relative overflow-hidden border border-indigo-500/20">
           {/* Background Ambient Glow */}
           <div className="absolute top-0 right-0 size-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -398,7 +402,7 @@ export default function Home() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-24 px-6 max-w-4xl mx-auto space-y-10">
+      <section id="faq" className="py-24 px-6 max-w-4xl mx-auto space-y-10 scroll-mt-24">
         <div className="text-center space-y-3">
           <div className="flex items-center justify-center gap-2 text-[#6C5CE7] font-bold text-xs uppercase tracking-wider">
             <HelpCircle className="w-4 h-4" /> Got Questions?
@@ -441,8 +445,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Request a Demo CTA Section */}
-      <section className="pb-24 px-6 max-w-5xl mx-auto">
+      {/* Request a Demo / Contact CTA Section */}
+      <section id="contact" className="pb-24 px-6 max-w-5xl mx-auto scroll-mt-24">
         <div className="bg-gradient-to-r from-[#180B38] via-[#2A185C] to-[#180B38] rounded-3xl p-8 sm:p-14 text-white text-center space-y-6 shadow-2xl relative overflow-hidden">
           <div className="max-w-2xl mx-auto space-y-4">
             <h2 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">

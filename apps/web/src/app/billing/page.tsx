@@ -37,8 +37,8 @@ export default function BillingPage() {
     setRecharging(packName)
     setTimeout(() => {
       setRecharging(null)
-      toast.success(`${packName} activated successfully!`)
-    }, 1200)
+      toast.success(`${packName} activated in demo sandbox!`)
+    }, 800)
   }
 
   const invoices = [

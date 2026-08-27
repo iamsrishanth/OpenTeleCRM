@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -20,13 +20,22 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth-context'
 import { toast } from 'sonner'
 
-export default function AcceptInvitePage() {
+function AcceptInviteContent() {
   const { login } = useAuth()
   const router = useRouter()
-  const [tokenInput, setTokenInput] = useState('inv_token_99a8b7c6')
-  const [agentName, setAgentName] = useState('Ananya Patel')
-  const [password, setPassword] = useState('caller@1234')
+  const searchParams = useSearchParams()
+  const queryToken = searchParams.get('token')
+
+  const [tokenInput, setTokenInput] = useState(queryToken || '')
+  const [agentName, setAgentName] = useState('')
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (queryToken) {
+      setTokenInput(queryToken)
+    }
+  }, [queryToken])
 
   async function handleAcceptInvite(e: React.FormEvent) {
     e.preventDefault()
@@ -36,12 +45,12 @@ export default function AcceptInvitePage() {
     }
     setBusy(true)
     try {
-      // Authenticate as telecaller agent
-      await login('demo-enterprise', 'dev.agent.token', 'agent')
+      // Authenticate with user-provided activation token
+      await login('demo-enterprise', tokenInput.trim(), 'agent')
       toast.success(`🎧 Welcome ${agentName}! Your calling desk is activated.`)
       router.replace('/agent')
     } catch (err) {
-      toast.error('Invalid or expired invitation token.')
+      toast.error(err instanceof Error ? err.message : 'Invalid or expired invitation token.')
     } finally {
       setBusy(false)
     }
@@ -159,5 +168,13 @@ export default function AcceptInvitePage() {
         </div>
       </div>
     </main>
+  )
+}
+
+export default function AcceptInvitePage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#FAF9FF] text-xs font-bold text-slate-500">Loading activation portal...</div>}>
+      <AcceptInviteContent />
+    </Suspense>
   )
 }

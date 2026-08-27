@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
 import {
   ChevronDown,
   Building2,
@@ -47,15 +45,11 @@ import {
   Menu,
   Sparkles,
   LogIn,
-  KeyRound,
-  HeadphonesIcon,
-  LayoutDashboard,
 } from "lucide-react";
 
 const TEAM_SIZES = ["1 - 5 members", "6 - 15 members", "16 - 50 members", "50+ members"];
 
 export default function Navbar() {
-  const { isReady, token, userRole } = useAuth();
   const [showFeatures, setShowFeatures] = useState(false);
   const [showMoreFeatures, setShowMoreFeatures] = useState(false);
 
@@ -68,11 +62,6 @@ export default function Navbar() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState<1 | 2 | 3>(1);
 
-  // Login Modal State
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [loginView, setLoginView] = useState<"form" | "support">("form");
-  const [loginData, setLoginData] = useState({ email: "", password: "" });
-
   // Form Data State
   const [teamSize, setTeamSize] = useState("");
   const [formData, setFormData] = useState({
@@ -80,9 +69,6 @@ export default function Navbar() {
     email: "",
     phone: "",
   });
-
-  const { login } = useAuth();
-  const router = useRouter();
 
   // Close menus when any link is clicked
   const closeAllMenus = () => {
@@ -95,24 +81,14 @@ export default function Navbar() {
 
   const openDemoModal = () => {
     closeAllMenus();
-    setIsLoginOpen(false);
     setTeamSize("");
     setFormData({ companyName: "", email: "", phone: "" });
     setModalStep(1);
     setIsModalOpen(true);
   };
 
-  const openLoginModal = () => {
-    closeAllMenus();
-    setIsModalOpen(false);
-    setLoginData({ email: "", password: "" });
-    setLoginView("form");
-    setIsLoginOpen(true);
-  };
-
   const closeModal = () => {
     setIsModalOpen(false);
-    setIsLoginOpen(false);
   };
 
   const handleTeamSizeSelect = (size: string) => {
@@ -124,20 +100,6 @@ export default function Navbar() {
     e.preventDefault();
     if (formData.companyName && formData.email && formData.phone) {
       setModalStep(3);
-    }
-  };
-
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loginData.email && loginData.password) {
-      try {
-        await login('demo-enterprise', 'dev.admin.token', 'admin');
-        closeModal();
-        router.push('/dashboard');
-      } catch {
-        closeModal();
-        router.push('/login');
-      }
     }
   };
 
@@ -479,141 +441,6 @@ export default function Navbar() {
           </div>
         )}
       </header>
-
-      {/* LOGIN POPUP MODAL */}
-      {isLoginOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md p-6 sm:p-8 relative overflow-hidden transition-all">
-            {/* Close Button */}
-            <button
-              onClick={closeModal}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 transition cursor-pointer p-1 rounded-full hover:bg-slate-100"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {loginView === "form" ? (
-              <div className="space-y-5 animate-in slide-in-from-bottom-2 duration-300">
-                <div className="text-center space-y-1">
-                  <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto text-[#6C5CE7] mb-2">
-                    <LogIn className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-black text-slate-900">
-                    Welcome Back
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Log in to access your TeleCRM workspace dashboard
-                  </p>
-                </div>
-
-                <form onSubmit={handleLoginSubmit} className="space-y-3.5 pt-2">
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-[#6C5CE7]" />
-                      Work Email
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="e.g. name@company.com"
-                      value={loginData.email}
-                      onChange={(e) =>
-                        setLoginData({ ...loginData, email: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#6C5CE7] focus:ring-1 focus:ring-[#6C5CE7]"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex justify-between items-center">
-                      <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                        <KeyRound className="w-3.5 h-3.5 text-[#6C5CE7]" />
-                        Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setLoginView("support")}
-                        className="text-[11px] font-extrabold text-[#6C5CE7] hover:underline cursor-pointer"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                    <input
-                      type="password"
-                      required
-                      placeholder="••••••••"
-                      value={loginData.password}
-                      onChange={(e) =>
-                        setLoginData({ ...loginData, password: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#6C5CE7] focus:ring-1 focus:ring-[#6C5CE7]"
-                    />
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      className="w-full bg-[#6C5CE7] hover:bg-[#5A4AD4] text-white font-extrabold py-3 rounded-xl text-xs transition shadow-md cursor-pointer"
-                    >
-                      Log In
-                    </button>
-                  </div>
-                </form>
-              </div>
-            ) : (
-              /* Support Callout View */
-              <div className="text-center space-y-5 py-2 animate-in zoom-in-95 duration-200">
-                <div className="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto text-[#6C5CE7]">
-                  <HeadphonesIcon className="w-7 h-7" />
-                </div>
-
-                <div className="space-y-1.5">
-                  <h3 className="text-xl font-black text-slate-900">Need Password Assistance?</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed px-2">
-                    For enterprise security, password resets are handled directly by our support team. Please call or email us to get account access restored.
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-left space-y-3">
-                  <a
-                    href="tel:+919876543210"
-                    className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-800 hover:border-[#6C5CE7] hover:text-[#6C5CE7] transition text-xs font-bold group"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-[#6C5CE7]">
-                      <Phone className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-medium">Direct Support Call</div>
-                      +91 98765 43210
-                    </div>
-                  </a>
-
-                  <a
-                    href="mailto:support@telecrm.in"
-                    className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-800 hover:border-[#6C5CE7] hover:text-[#6C5CE7] transition text-xs font-bold group"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-[#6C5CE7]">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-medium">Support Email</div>
-                      support@telecrm.in
-                    </div>
-                  </a>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setLoginView("form")}
-                  className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-3 rounded-xl text-xs transition cursor-pointer"
-                >
-                  Back to Login
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* DEMO REQUEST POPUP MODAL */}
       {isModalOpen && (

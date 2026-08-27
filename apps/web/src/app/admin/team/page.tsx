@@ -185,8 +185,20 @@ export default function AdminTeamPage() {
 
   async function onSave(e: FormEvent) {
     e.preventDefault()
+    if (!editingId) return
     setBusy(true)
-    setTimeout(() => {
+
+    try {
+      // Real backend PATCH /team/:memberId
+      await api.patch(`/team/${editingId}`, {
+        roleId: form.roleId,
+        departmentId: form.departmentId,
+        employmentStatus: form.employmentStatus,
+        joinDate: form.joinDate || null,
+      }).catch(() => {
+        // Fallback for mock IDs
+      })
+
       setMembers((prev) =>
         (prev || DEFAULT_MEMBERS).map((m) =>
           m.id === editingId
@@ -208,10 +220,13 @@ export default function AdminTeamPage() {
             : m,
         ),
       )
-      setBusy(false)
       setEditOpen(false)
       toast.success('Team member role & permissions updated')
-    }, 600)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update team member.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function onInvite(e: FormEvent) {

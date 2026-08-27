@@ -334,6 +334,57 @@ const ALL_INDUSTRIES: Industry[] = [
       { icon: DollarSign, label: "Premium Renewal Analytics" },
     ],
   },
+  {
+    id: "debt-collection",
+    title: "Debt Collection CRM",
+    heading: "India's Simplest Debt Collection & Recovery CRM",
+    subheading:
+      "Automate overdue follow-ups, debt collection queues, payment commitment tracking, and call recording audits.",
+    icon: Coins,
+    features: [
+      { icon: PhoneCall, label: "Automated Recovery Dialer" },
+      { icon: Mic, label: "Call Recording Compliance" },
+      { icon: Clock, label: "Promise-to-Pay (PTP) Reminders" },
+      { icon: MessageSquare, label: "WhatsApp Payment Links" },
+      { icon: FileCheck, label: "Defaulter Escalation Logs" },
+      { icon: ShieldCheck, label: "RBI Fair Practice Compliance" },
+      { icon: BarChart3, label: "Collection Recovery Rate" },
+    ],
+  },
+  {
+    id: "manufacturing",
+    title: "Manufacturing CRM",
+    heading: "India's Simplest Manufacturing & B2B Sales CRM",
+    subheading:
+      "Manage distributor networks, quotation lifecycles, purchase orders, and multi-tier dealer pipelines seamlessly.",
+    icon: Building,
+    features: [
+      { icon: Kanban, label: "Dealer & Distributor Pipeline" },
+      { icon: FileText, label: "RFQ & Quotation Tracker" },
+      { icon: MapPin, label: "Field Sales Geo-Tracking" },
+      { icon: MessageSquare, label: "Product Catalog via WhatsApp" },
+      { icon: PhoneCall, label: "1-Click Client Connect" },
+      { icon: Clock, label: "Order Dispatch Alerts" },
+      { icon: BarChart3, label: "Territory Sales Analytics" },
+    ],
+  },
+  {
+    id: "retail",
+    title: "Retail & Distribution CRM",
+    heading: "India's Simplest Retail & Distribution CRM",
+    subheading:
+      "Drive repeat customer visits, loyalty campaigns, automated purchase reminders, and multi-store customer management.",
+    icon: Sparkles,
+    features: [
+      { icon: MessageSquare, label: "Automated WhatsApp Offers" },
+      { icon: Users, label: "Loyalty & Repeat Buyers" },
+      { icon: Clock, label: "Restock & Due Date Alerts" },
+      { icon: Magnet, label: "POS & Billing Integration" },
+      { icon: PhoneCall, label: "VIP Customer Calling" },
+      { icon: Award, label: "Store Performance Stats" },
+      { icon: BarChart3, label: "Customer Lifetime Value" },
+    ],
+  },
 ];
 
 const TEAM_SIZES = ["1 - 5 members", "6 - 15 members", "16 - 50 members", "50+ members"];
