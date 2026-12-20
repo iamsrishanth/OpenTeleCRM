@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, Send } from 'lucide-react'
+import { ChevronLeft, Loader2, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { AppShell } from '@/components/app-shell'
 import { EmptyState, LoadingScreen } from '@/components/loading'
@@ -45,7 +45,9 @@ export default function InboxPage() {
       const data = await api.get<unknown>('/whatsapp/conversations')
       const convs = asList<WhatsAppConversation>(data)
       setConversations(convs)
-      setSelectedId((prev) => prev ?? convs[0]?.id ?? null)
+      // Auto-select the first thread on wider screens only; phones start on the list.
+      const isWide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
+      setSelectedId((prev) => prev ?? (isWide ? convs[0]?.id ?? null : null))
     } catch {
       setConversations([])
     }
@@ -111,9 +113,13 @@ export default function InboxPage() {
 
   return (
     <AppShell>
-      <div className="flex h-[calc(100vh-8.5rem)] min-h-[28rem] overflow-hidden rounded-lg border border-border">
+      <div className="flex h-[calc(100dvh-10rem)] min-h-[28rem] overflow-hidden rounded-lg border border-border sm:h-[calc(100vh-8.5rem)]">
         {/* Conversation list */}
-        <div className="flex w-72 shrink-0 flex-col border-r border-border">
+        <div
+          className={`w-full flex-col border-r border-border sm:flex sm:w-72 sm:shrink-0 ${
+            selectedId ? 'hidden sm:flex' : 'flex'
+          }`}
+        >
           <div className="border-b border-border px-4 py-3">
             <h3 className="text-sm font-semibold">Conversations</h3>
           </div>
@@ -170,8 +176,20 @@ export default function InboxPage() {
         </div>
 
         {/* Message thread */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-12 shrink-0 items-center border-b border-border px-4">
+        <div
+          className={`min-w-0 flex-1 flex-col sm:flex ${
+            selectedId ? 'flex' : 'hidden sm:flex'
+          }`}
+        >
+          <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 sm:px-4">
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              aria-label="Back to conversations"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:hidden"
+            >
+              <ChevronLeft className="size-5" />
+            </button>
             <p className="truncate text-sm font-medium">
               {selected
                 ? selected.contactName || selected.contactJid

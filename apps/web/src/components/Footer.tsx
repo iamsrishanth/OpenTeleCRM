@@ -73,7 +73,7 @@ export default function Footer() {
               <li>
                 <a
                   href="mailto:hello@telecrm.in"
-                  className="flex items-center gap-2.5 hover:text-white transition group"
+                  className="flex min-h-7 items-center gap-2.5 py-1 hover:text-white transition group"
                 >
                   <Mail className="w-4 h-4 text-slate-400 group-hover:text-white transition" />
                   hello@telecrm.in
@@ -84,7 +84,7 @@ export default function Footer() {
                   href="https://wa.me/917417232654"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 hover:text-white transition group"
+                  className="flex min-h-7 items-center gap-2.5 py-1 hover:text-white transition group"
                 >
                   <MessageCircle className="w-4 h-4 text-emerald-400" />
                   +91-7417232654
@@ -93,7 +93,7 @@ export default function Footer() {
               <li>
                 <a
                   href="tel:+917417232654"
-                  className="flex items-center gap-2.5 hover:text-white transition group"
+                  className="flex min-h-7 items-center gap-2.5 py-1 hover:text-white transition group"
                 >
                   <Phone className="w-4 h-4 text-slate-400 group-hover:text-white transition" />
                   +91-7417232654
@@ -148,47 +148,47 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-300 font-medium">
               <li>
-                <Link href="/features#1-click-dialer" className="hover:text-white transition">
+                <Link href="/features#1-click-dialer" className="inline-block py-1.5 hover:text-white transition">
                   CRM with Dialer
                 </Link>
               </li>
               <li>
-                <Link href="/features#1-click-dialer" className="hover:text-white transition">
+                <Link href="/features#1-click-dialer" className="inline-block py-1.5 hover:text-white transition">
                   Mobile CRM
                 </Link>
               </li>
               <li>
-                <Link href="/features#whatsapp-broadcast-marketing" className="hover:text-white transition">
+                <Link href="/features#whatsapp-broadcast-marketing" className="inline-block py-1.5 hover:text-white transition">
                   WhatsApp CRM
                 </Link>
               </li>
               <li>
-                <Link href="/features#fb-lead-capture" className="hover:text-white transition">
+                <Link href="/features#fb-lead-capture" className="inline-block py-1.5 hover:text-white transition">
                   Facebook CRM
                 </Link>
               </li>
               <li>
-                <Link href="/features#call-reminders" className="hover:text-white transition">
+                <Link href="/features#call-reminders" className="inline-block py-1.5 hover:text-white transition">
                   Call Management Software
                 </Link>
               </li>
               <li>
-                <Link href="/features#lead-routing" className="hover:text-white transition">
+                <Link href="/features#lead-routing" className="inline-block py-1.5 hover:text-white transition">
                   Lead Management System
                 </Link>
               </li>
               <li>
-                <Link href="/features#automatic-call-recording" className="hover:text-white transition">
+                <Link href="/features#automatic-call-recording" className="inline-block py-1.5 hover:text-white transition">
                   Call Tracking &amp; Recording CRM
                 </Link>
               </li>
               <li>
-                <Link href="/features#leaderboard-report" className="hover:text-white transition">
+                <Link href="/features#leaderboard-report" className="inline-block py-1.5 hover:text-white transition">
                   Sales Management &amp; Leaderboards
                 </Link>
               </li>
               <li>
-                <Link href="/features#custom-api-integration" className="hover:text-white transition">
+                <Link href="/features#custom-api-integration" className="inline-block py-1.5 hover:text-white transition">
                   Enterprise CRM &amp; API
                 </Link>
               </li>
@@ -202,52 +202,52 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-300 font-medium">
               <li>
-                <Link href="/industries#real-estate" className="hover:text-white transition">
+                <Link href="/industries#real-estate" className="inline-block py-1.5 hover:text-white transition">
                   Real Estate CRM Software
                 </Link>
               </li>
               <li>
-                <Link href="/industries#education" className="hover:text-white transition">
+                <Link href="/industries#education" className="inline-block py-1.5 hover:text-white transition">
                   CRM For Education
                 </Link>
               </li>
               <li>
-                <Link href="/industries#loan-dsa" className="hover:text-white transition">
+                <Link href="/industries#loan-dsa" className="inline-block py-1.5 hover:text-white transition">
                   Loan DSA CRM Software
                 </Link>
               </li>
               <li>
-                <Link href="/industries#travel" className="hover:text-white transition">
+                <Link href="/industries#travel" className="inline-block py-1.5 hover:text-white transition">
                   Travel CRM Software
                 </Link>
               </li>
               <li>
-                <Link href="/industries#healthcare" className="hover:text-white transition">
+                <Link href="/industries#healthcare" className="inline-block py-1.5 hover:text-white transition">
                   Healthcare CRM Software
                 </Link>
               </li>
               <li>
-                <Link href="/industries#startups" className="hover:text-white transition">
+                <Link href="/industries#startups" className="inline-block py-1.5 hover:text-white transition">
                   CRM for Startups
                 </Link>
               </li>
               <li>
-                <Link href="/industries#call-center" className="hover:text-white transition">
+                <Link href="/industries#call-center" className="inline-block py-1.5 hover:text-white transition">
                   Call Center CRM
                 </Link>
               </li>
               <li>
-                <Link href="/industries#debt-collection" className="hover:text-white transition">
+                <Link href="/industries#debt-collection" className="inline-block py-1.5 hover:text-white transition">
                   Debt Collection Software
                 </Link>
               </li>
               <li>
-                <Link href="/industries#manufacturing" className="hover:text-white transition">
+                <Link href="/industries#manufacturing" className="inline-block py-1.5 hover:text-white transition">
                   Manufacturing CRM
                 </Link>
               </li>
               <li>
-                <Link href="/industries#retail" className="hover:text-white transition">
+                <Link href="/industries#retail" className="inline-block py-1.5 hover:text-white transition">
                   Retail CRM
                 </Link>
               </li>
@@ -262,17 +262,17 @@ export default function Footer() {
               </h4>
               <ul className="space-y-2.5 text-xs text-slate-300 font-medium">
                 <li>
-                  <Link href="/pricing" className="hover:text-white transition">
+                  <Link href="/pricing" className="inline-block py-1.5 hover:text-white transition">
                     Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#testimonials" className="hover:text-white transition">
+                  <Link href="/#testimonials" className="inline-block py-1.5 hover:text-white transition">
                     Case studies
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#reviews" className="hover:text-white transition">
+                  <Link href="/#reviews" className="inline-block py-1.5 hover:text-white transition">
                     Reviews
                   </Link>
                 </li>
@@ -282,32 +282,32 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/features#integrations" className="hover:text-white transition">
+                  <Link href="/features#integrations" className="inline-block py-1.5 hover:text-white transition">
                     Integrations
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#about" className="hover:text-white transition">
+                  <Link href="/#about" className="inline-block py-1.5 hover:text-white transition">
                     About Us
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#blogs" className="hover:text-white transition">
+                  <Link href="/#blogs" className="inline-block py-1.5 hover:text-white transition">
                     Blogs
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#refund" className="hover:text-white transition">
+                  <Link href="/#refund" className="inline-block py-1.5 hover:text-white transition">
                     Refund Policy
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#affiliate" className="hover:text-white transition">
+                  <Link href="/#affiliate" className="inline-block py-1.5 hover:text-white transition">
                     Affiliate Program
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#contact" className="hover:text-white transition">
+                  <Link href="/#contact" className="inline-block py-1.5 hover:text-white transition">
                     Contact Us
                   </Link>
                 </li>

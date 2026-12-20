@@ -72,7 +72,13 @@ const ADMIN_SETTINGS_NAV = [
 // Preserve sidebar scroll position across route navigations
 let lastSidebarScrollTop = 0
 
-export function Sidebar() {
+export function Sidebar({
+  className,
+  onNavigate,
+}: {
+  className?: string
+  onNavigate?: () => void
+} = {}) {
   const pathname = usePathname()
   const router = useRouter()
   const { token, enterpriseId, logout } = useAuth()
@@ -109,11 +115,17 @@ export function Sidebar() {
   const homeHref = isAgent ? '/agent' : '/dashboard'
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar select-none">
+    <aside
+      className={cn(
+        'flex w-60 shrink-0 flex-col border-r border-border bg-sidebar select-none',
+        className,
+      )}
+    >
       {/* Brand Header */}
       <Link
         href={homeHref}
         scroll={false}
+        onClick={onNavigate}
         className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4 hover:bg-sidebar-accent/50 transition-colors"
       >
         <div className="flex items-center gap-2.5">
@@ -153,6 +165,7 @@ export function Sidebar() {
                 key={href}
                 href={href}
                 scroll={false}
+                onClick={onNavigate}
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors font-medium',
                   active
@@ -180,6 +193,7 @@ export function Sidebar() {
                   key={href}
                   href={href}
                   scroll={false}
+                  onClick={onNavigate}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                     active
@@ -212,6 +226,7 @@ export function Sidebar() {
                 key={href}
                 href={href}
                 scroll={false}
+                onClick={onNavigate}
                 className={cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                   active
@@ -239,6 +254,7 @@ export function Sidebar() {
                   key={href}
                   href={href}
                   scroll={false}
+                  onClick={onNavigate}
                   className={cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
                     active
@@ -261,6 +277,7 @@ export function Sidebar() {
           <Link
             href={pathname.startsWith('/agent') ? '/dashboard' : '/agent'}
             scroll={false}
+            onClick={onNavigate}
             className="flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
           >
             <ArrowLeftRight className="size-3.5 text-primary" />

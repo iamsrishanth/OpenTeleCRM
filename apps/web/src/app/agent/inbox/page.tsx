@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   MessageSquare,
   Search,
@@ -17,6 +17,7 @@ import {
   FileText,
   Building,
   Check,
+  ChevronLeft,
 } from 'lucide-react'
 import { AppShell } from '@/components/app-shell'
 import {
@@ -107,9 +108,16 @@ const QUICK_TEMPLATES = [
 
 export default function AgentInboxPage() {
   const [conversations, setConversations] = useState<ChatConversation[]>(CONVERSATIONS)
-  const [selectedId, setSelectedId] = useState<string>('conv-1')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [inputMessage, setInputMessage] = useState('')
+
+  // On tablet/desktop both panes are visible, so preselect the first chat there.
+  useEffect(() => {
+    if (window.matchMedia('(min-width: 768px)').matches) {
+      setSelectedId((prev) => prev ?? CONVERSATIONS[0]?.id ?? null)
+    }
+  }, [])
 
   const activeConv = conversations.find((c) => c.id === selectedId) || conversations[0]
 
@@ -162,10 +170,14 @@ export default function AgentInboxPage() {
         </div>
 
         {/* 2-Column Split: Left = Conversations List, Right = Active Chat Thread */}
-        <div className="grid grid-cols-1 md:grid-cols-12 rounded-2xl border border-border bg-card overflow-hidden h-[calc(100vh-12rem)] shadow-sm">
+        <div className="grid grid-cols-1 rounded-2xl border border-border bg-card overflow-hidden h-[calc(100dvh-12rem)] shadow-sm md:grid-cols-12">
           
           {/* LEFT: Conversation Threads (4 cols) */}
-          <div className="md:col-span-4 border-r border-border flex flex-col h-full bg-muted/20">
+          <div
+            className={`flex h-full flex-col border-r border-border bg-muted/20 md:col-span-4 ${
+              selectedId ? 'hidden md:flex' : 'flex'
+            }`}
+          >
             {/* Search */}
             <div className="p-3 border-b border-border">
               <div className="relative">
@@ -230,16 +242,28 @@ export default function AgentInboxPage() {
           </div>
 
           {/* RIGHT: Active Chat & Message Thread (8 cols) */}
-          <div className="md:col-span-8 flex flex-col h-full bg-background">
+          <div
+            className={`flex h-full flex-col bg-background md:col-span-8 ${
+              selectedId ? 'flex' : 'hidden md:flex'
+            }`}
+          >
             {/* Top Chat Header */}
-            <div className="px-5 py-3 border-b border-border bg-card flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Avatar className="size-9">
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-2 py-3 sm:px-5">
+              <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  aria-label="Back to conversations"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
+                <Avatar className="hidden size-9 shrink-0 sm:flex">
                   <AvatarFallback className="text-xs font-bold bg-primary/20 text-primary">
                     {activeConv.avatar}
                   </AvatarFallback>
                 </Avatar>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-xs text-foreground">{activeConv.name}</h3>
                     <Badge variant="outline" className="text-[9px] bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
